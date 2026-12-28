@@ -5,8 +5,6 @@ python-dotenv==1.0.1
 
 # --- Clinical AI & NLP ---
 google-genai==1.64.0
-google-generativeai==0.8.6
-spacy==3.8.11
 pydantic[email]==2.12.5
 
 # --- Database & Security ---
@@ -14,6 +12,7 @@ motor==3.7.0
 pymongo==4.11.1
 pyjwt==2.10.1
 bcrypt==4.2.1
+google-auth[requests]==2.63.7
 
 # --- Networking ---
 httpx==0.28.1

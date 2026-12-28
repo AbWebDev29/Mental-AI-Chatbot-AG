@@ -1,0 +1,38 @@
+# Project Rules
+
+## Overview
+- **Goal:** Mirra AI, a mental wellness chatbot with emotion/clinical tagging, conversation memory and calming mini-games.
+- **Stack:** LLM: Groq `llama-3.1-8b-instant` (chat, greeting), Gemini `gemini-2.0-flash` + spaCy (`nlp_engine.py`) | Backend: FastAPI 0.128, Python 3.13 | Frontend: static HTML/CSS/JS, no build step | DB: MongoDB Atlas via Motor | Hosting: Vercel (frontend), Render (backend)
+
+## Repo Map
+- `backend/main.py` — all API routes, CORS
+- `backend/security.py` — passwords, login tokens, rate limits
+- `backend/llm_service.py` — Groq calls, prompts, greeting
+- `backend/nlp_engine.py`, `clinical_analyzer_llama.py`, `taxonomy.py` — clinical tagging
+- `backend/database.py` — Mongo connection, session read/write
+- `backend/monthly_report_*.py` — report queries/formatting (not exposed as an API route)
+- `frontend/auth.js` — API base URL, session helpers; pages are `frontend/*.html`
+- `snapshots/` — frozen session logs (write-only history)
+
+## Do Not Read Directly
+- `.env*`, `venv/`, `__pycache__/`, `node_modules/`, `logs/`
+- Root-level `*_REPORT.md`, `*_COMPLETE.md`, `DOCUMENTATION_INDEX*.md`: dated June docs that still describe Ollama. Trust the code over them.
+
+## Key Commands
+- Setup: `source venv/bin/activate && pip install -r requirements.txt && python -m spacy download en_core_web_sm`
+- Backend: `cd backend && python -m uvicorn main:app --reload --port 10000` (`auth.js` expects 10000 on localhost; README says 8000)
+- Frontend: `cd frontend && python -m http.server 3000`
+- Test: `cd backend && python test_taxonomy_system.py` / `python test_integration.py` (not verified)
+- Security tests: `cd backend && pip install pytest mongomock-motor && python -m pytest test_security.py`
+- Lint/Format: none configured
+
+## Hard Conventions
+- Validate API boundaries with Pydantic schemas.
+- Never commit secrets.
+- Env vars: `MONGODB_URL` (or `MONGO_URI`), `JWT_SECRET`, `GOOGLE_API_KEY` (or `GEMINI_API_KEY`). `JWT_SECRET` needs 32+ characters. Optional: `ALLOWED_ORIGINS`, `GOOGLE_CLIENT_ID`.
+- New user-data routes must take the user from `Depends(current_user_id)`.
+- Keep diffs minimal; never dump raw logs into main chat.
+
+## Session Handoff
+- Start sessions with `/continue`; save state and close with `/wrap-up`.
+- State files: `CLAUDE.md` (rules), `tracker.md` (tasks), `writeup.md` (decisions & contracts), `snapshots/` (frozen logs).

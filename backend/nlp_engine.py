@@ -1,4 +1,3 @@
-import spacy
 import asyncio
 import os
 import json
@@ -9,12 +8,6 @@ from google import genai
 from google.genai import types
 from collections import Counter
 from clinical_analyzer_llama import get_clinical_taxonomy_analysis, format_analysis_for_storage
-
-# Load the model
-try:
-    nlp = spacy.load("en_core_web_md")
-except:
-    nlp = spacy.load("en_core_web_sm")
 
 client_ai = genai.Client(
     api_key=os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"),
@@ -198,25 +191,19 @@ def get_llama_clinical_analysis(text: str, history: Optional[List[Dict[str, str]
         Dict with emotion, clinical_condition, intensity, trigger_source, and functional_impact
     """
     try:
-        print(f"🔍 DEBUG: text = {text[:50]}...")
-        print(f"🔍 DEBUG: history type = {type(history)}, history = {history}")
         
         # Call the Llama taxonomy analyzer
         analysis = get_clinical_taxonomy_analysis(text, history)
         
-        print(f"✅ DEBUG: analysis = {analysis}")
         
         # Format for MongoDB storage
         formatted = format_analysis_for_storage(analysis)
         
-        print(f"✅ DEBUG: formatted = {formatted}")
         
         return formatted
         
     except Exception as e:
-        import traceback
-        print(f"❌ Llama taxonomy analysis error: {e}")
-        print(f"❌ Full traceback:\n{traceback.format_exc()}")
+        print(f"❌ Llama taxonomy analysis error: {type(e).__name__}")
         # Return safe fallback
         return {
             "emotion_tag": "Overwhelmed",

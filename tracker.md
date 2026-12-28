@@ -1,15 +1,17 @@
 # Tracker
 
 ## In Progress
-- [ ] Google client ID change in `frontend/signin.html` (uncommitted; backend still has the old ID)
+- [ ] Security pass and Google sign-in: code done locally on 2026-12-28, not committed or deployed
 
 ## To Do
-*(Proposed from the code on 2026-12-23; reorder as needed.)*
-- [ ] Rotate MongoDB, JWT, Google and Groq credentials, then untrack `.env`
-- [ ] Hash passwords (bcrypt is already in requirements) and remove the seeded test user
-- [ ] Require an auth token on user data, session and delete routes
-- [ ] Move clinical tagging from Ollama to Groq
-- [ ] Untrack `__pycache__/` and `.DS_Store`
+- [ ] Before deploying: set a new `JWT_SECRET` (32+ characters) in Render, or the backend will not start
+- [ ] Rotate the MongoDB password and Google AI key (old values are in public git history)
+- [ ] Google console: add the live and localhost origins to the web client ID in `frontend/auth.js`
+- [ ] After deploying: `cd backend && python hash_existing_passwords.py --apply`, and delete `test@me.com` in Atlas
+- [ ] Check Atlas backups
+- [ ] Untrack caches: `git rm -r --cached backend/__pycache__` and the `.DS_Store` files
+- [ ] Decide: email provider (password reset, email verification), Sentry, analytics, privacy policy and terms
+- [ ] Onboarding flow
 
 ## Blocked
 - [ ] Public deploy of the theme: needs permission for the four source pictures

@@ -162,10 +162,8 @@
 <script src="theme/boxes.js"></script>
 <script src="theme/sky.js"></script>
 <script src="theme/ui.js"></script><script src="auth.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
     if (!isLoggedIn()) window.location.href = 'signin.html';
-    const API = API_BASE_URL;
     let currentUserId = '';
     let emotionChartInstance = null;
     let intensityChartInstance = null;
@@ -200,7 +198,7 @@
       document.getElementById('reminderToggle').addEventListener('change', (e) => localStorage.setItem(`reminder_${user.id}`, e.target.checked));
       document.getElementById('moodToggle').addEventListener('change', (e) => localStorage.setItem(`mood_tracking_${user.id}`, e.target.checked));
 
-      await loadMoodSummary(user.id);
+      await loadMoodSummary();
 
       document.getElementById('editName').addEventListener('input', () => {
         document.getElementById('saveBtn').style.opacity = document.getElementById('editName').value.trim() !== user.name ? '1' : '0.6';
@@ -214,10 +212,21 @@
       document.getElementById('chart-intensity').style.display = type === 'intensity' ? 'block' : 'none';
     }
 
-    async function loadMoodSummary(userId) {
+    function loadChartJs() {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.js';
+        s.integrity = 'sha384-4W8gMhOYqk0FPg9sAMkb3g/P2fXtzbUyDUUgMlA1EEig8z/U/13EYUjErc1H382b';
+        s.crossOrigin = 'anonymous';
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('Chart.js did not load'));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function loadMoodSummary() {
       try {
-        const res = await fetch(`${API}/history/${userId}`);
-        const history = await res.json();
+        const history = await api('/history');
 
         if (!Array.isArray(history) || history.length === 0) {
           document.getElementById('chartEmpty').style.display = 'block';
@@ -242,6 +251,8 @@
           const days = Math.floor((Date.now() - new Date(history[0].timestamp)) / 86400000);
           document.getElementById('statLast').textContent = days === 0 ? 'Today' : `${days}d ago`;
         }
+
+        await loadChartJs();
 
         // Emotion frequency chart
         const emotionFreq = {};
@@ -308,7 +319,13 @@
           }
         });
 
-      } catch(e) { console.log('Could not load history', e); }
+      } catch(e) {
+        const empty = document.getElementById('chartEmpty');
+        empty.textContent = 'Could not load your mood history. Refresh to try again.';
+        empty.style.display = 'block';
+        document.getElementById('chart-emotions').style.display = 'none';
+        document.getElementById('chart-intensity').style.display = 'none';
+      }
     }
 
     function toggleEmojiPicker() { document.getElementById('emojiPicker').classList.toggle('open'); }
@@ -325,12 +342,14 @@
     function uploadAvatar(event) {
       const file = event.target.files[0];
       if (!file) return;
+      if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) { showToast('Please choose a PNG, JPG, WebP or GIF image.'); return; }
+      if (file.size > 2 * 1024 * 1024) { showToast('Please choose an image under 2 MB.'); return; }
       const reader = new FileReader();
       reader.onload = (e) => {
         const imageData = e.target.result;
         localStorage.setItem(`user_avatar_${currentUserId}`, imageData);
         localStorage.setItem('user_avatar', imageData);
-        document.getElementById('avatarContent').innerHTML = `<img src="${imageData}" style="width:72px;height:72px;border-radius:50%;object-fit:cover;">`;
+        avatarInto(document.getElementById('avatarContent'), imageData, getUser().name);
         document.getElementById('emojiPicker').classList.remove('open');
         updateNavbar();
         showToast('Profile photo updated! ');
@@ -371,12 +390,18 @@
     function closeDeleteModal() { document.getElementById('deleteModal').classList.remove('open'); }
 
     async function confirmDelete() {
-      const user = getUser();
+      const btn = document.querySelector('.modal-confirm');
+      btn.disabled = true;
+      btn.textContent = 'Deleting…';
       try {
-        const res = await fetch(`${API}/auth/delete/${user.id}`, { method: 'DELETE' });
-        if (res.ok) { localStorage.clear(); window.location.href = 'index.html'; }
-        else showToast('Something went wrong. Try again.');
-      } catch(e) { showToast('Network error. Try again.'); }
+        await api('/auth/account', { method: 'DELETE' });
+        localStorage.clear();
+        window.location.href = 'index.html';
+      } catch(e) {
+        btn.disabled = false;
+        btn.textContent = 'Yes, Delete';
+        showToast(e.message);
+      }
     }
 
     function showToast(msg) {

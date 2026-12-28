@@ -4,6 +4,12 @@ const API_BASE_URL = (typeof process !== 'undefined' && process.env.VITE_API_BAS
   : (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" 
       ? "http://localhost:10000" 
       : "https://mental-ai-chatbot-ag.onrender.com");
+// Long enough for a sleeping backend to wake up.
+const API_TIMEOUT_MS = 75000;
+
+// Public value. It must match GOOGLE_CLIENT_ID in backend/main.py.
+const GOOGLE_CLIENT_ID = '892809143728-qr7s9vs642l137cspepi4s709gu67qbh.apps.googleusercontent.com';
+
 function getUser() {
   return {
     id: localStorage.getItem('user_id'),
@@ -11,16 +17,55 @@ function getUser() {
     email: localStorage.getItem('user_email') || ''
   };
 }
-function isLoggedIn() { return !!localStorage.getItem('user_id'); }
-function logout() {
+function isLoggedIn() { return !!(localStorage.getItem('user_id') && localStorage.getItem('auth_token')); }
+
+function saveSession(data) {
+  localStorage.setItem('auth_token', data.token);
+  localStorage.setItem('user_id', data.user_id);
+  localStorage.setItem('user_name', data.full_name || 'Friend');
+  localStorage.setItem('user_email', data.email);
+  localStorage.setItem('user_avatar', localStorage.getItem('saved_avatar_' + data.email) || data.picture || '');
+}
+
+function clearSession() {
   // Save avatar before clearing so it restores on next login
   const email = localStorage.getItem('user_email');
   const avatar = localStorage.getItem('user_avatar');
   if (email && avatar) localStorage.setItem('saved_avatar_' + email, avatar);
-  localStorage.removeItem('user_id');
-  localStorage.removeItem('user_name');
-  localStorage.removeItem('user_email');
+  ['auth_token', 'user_id', 'user_name', 'user_email', 'user_avatar'].forEach(k => localStorage.removeItem(k));
+}
+
+function logout() {
+  clearSession();
+  window.google?.accounts?.id?.disableAutoSelect();
   window.location.href = 'index.html';
+}
+
+// Calls the backend with the login token. Returns the JSON, or throws an Error
+// whose message can be shown to the user.
+async function api(path, { method = 'GET', body } = {}) {
+  const headers = {};
+  const token = localStorage.getItem('auth_token');
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body) headers['Content-Type'] = 'application/json';
+
+  let res;
+  try {
+    res = await fetch(API_BASE_URL + path, { method, headers, body: body && JSON.stringify(body), signal: AbortSignal.timeout(API_TIMEOUT_MS) });
+  } catch (e) {
+    if (e.name === 'TimeoutError') throw new Error('Mirra is taking too long to answer. Please try again.');
+    throw new Error('Could not reach Mirra. Check your connection and try again.');
+  }
+  const data = await res.json().catch(() => null);
+  if (res.ok) return data;
+
+  if (res.status === 401 && token) {
+    clearSession();
+    window.location.href = 'signin.html?expired=1';
+  }
+  const detail = typeof data?.detail === 'string' ? data.detail : null;
+  const fallback = res.status === 422 ? 'Please check what you entered and try again.' : 'Something went wrong. Please try again.';
+  throw new Error(detail || fallback);
 }
 function getInitial(name) { return (name || 'F').charAt(0).toUpperCase(); }
 function injectProfileDropdown() {
@@ -59,37 +104,6 @@ function updateNavbar() {
     profileBtn.onclick = () => window.location.href = 'signin.html';
   }
 }
-
-async function handleSignIn(email, password) {
-  const response = await fetch(`${API_BASE_URL}/auth/signin`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password })
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.detail || 'Sign in failed');
-  localStorage.setItem('user_id', data.user_id);
-  localStorage.setItem('user_name', data.full_name || 'Friend');
-  localStorage.setItem('user_email', email);
-  return data;
-}
-
-async function handleSignUp(email, password, full_name) {
-  const response = await fetch(`${API_BASE_URL}/auth/signup`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, full_name })
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.detail || 'Sign up failed');
-  localStorage.setItem('user_id', data.user_id);
-  localStorage.setItem('user_name', full_name || 'Friend');
-  localStorage.setItem('user_email', email);
-  return data;
-}
-
-window.handleSignIn = handleSignIn;
-window.handleSignUp = handleSignUp;
 
 document.addEventListener('DOMContentLoaded', updateNavbar);
 

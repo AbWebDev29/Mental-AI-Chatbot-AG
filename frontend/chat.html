@@ -42,7 +42,7 @@
         <div class="messages-area" id="messagesArea"></div>
         <div class="chat-input-bar">
           <div class="input-row">
-            <textarea id="chatInput" aria-label="Message" rows="1" placeholder="Share what's on your mind..." onkeydown="handleKey(event)"></textarea>
+            <textarea id="chatInput" maxlength="4000" aria-label="Message" rows="1" placeholder="Share what's on your mind..." onkeydown="handleKey(event)"></textarea>
             <button class="send-btn" onclick="sendMessage()" title="Send">
               <svg viewBox="0 0 24 24"><path d="M3 11.5L21 3.5l-7.5 18-3-7.5z"/></svg>
             </button>
@@ -57,11 +57,11 @@
 <script src="theme/sky.js"></script>
 <script src="theme/ui.js"></script><script src="auth.js"></script>
 <script>
-    // Determine API base: prefer `API_BASE_URL`, then `AUTH_API`, then origin
-    const API = (typeof API_BASE_URL !== 'undefined') ? API_BASE_URL : ((typeof AUTH_API !== 'undefined') ? AUTH_API : window.location.origin);
     const chatDisplay = document.getElementById('messagesArea');
     const userId = localStorage.getItem('user_id');
     let currentSessionId = generateSessionId();
+    let sending = false;
+    let recentTurns = []; // only sent in anonymous mode, where the server keeps nothing
 
     function generateSessionId() {
       return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
@@ -85,18 +85,15 @@
       const bubble = document.createElement('div');
       bubble.className = `message ${type}`;
       bubble.innerHTML = `
-        <div class="msg-avatar" style="overflow:hidden;padding:0;">${(() => {
-          if (type === 'ai') return MARK;
-          const av = localStorage.getItem('user_avatar');
-          if (!av) return getInitial(getUser().name);
-          if (av.startsWith('http') || av.startsWith('data:image')) return '<img src="' + av + '" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">';
-          return av;
-        })()}</div>
+        <div class="msg-avatar" style="overflow:hidden;padding:0;"></div>
         <div>
           <div class="msg-bubble"></div>
           <div class="msg-time">${getTime()}</div>
         </div>
       `;
+      const avatar = bubble.querySelector('.msg-avatar');
+      if (type === 'ai') avatar.innerHTML = MARK;
+      else avatarInto(avatar, localStorage.getItem('user_avatar'), getUser().name);
       bubble.querySelector('.msg-bubble').textContent = text;
       chatDisplay.appendChild(bubble);
       chatDisplay.scrollTop = chatDisplay.scrollHeight;
@@ -118,10 +115,10 @@
 
     async function loadSessions() {
       if (!userId) return;
+      const list = document.getElementById('sessionsList');
+      if (!list.children.length) list.innerHTML = '<div class="sidebar-empty">Loading your conversations…</div>';
       try {
-        const res = await fetch(`${API}/sessions/${userId}`);
-        const sessions = await res.json();
-        const list = document.getElementById('sessionsList');
+        const sessions = await api('/sessions');
         list.innerHTML = '';
 
         if (!sessions.length) {
@@ -148,7 +145,8 @@ sessions.forEach(s => {
   item.title = s.first_message;
 
   const label = document.createElement('span');
-  label.textContent = s.first_message?.substring(0, 28) + (s.first_message?.length > 28 ? '...' : '');
+  const title = s.first_message || 'Untitled chat';
+  label.textContent = title.length > 28 ? title.substring(0, 28) + '...' : title;
   label.style.cssText = 'flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
   label.onclick = () => loadSession(s.session_id, item);
 
@@ -159,10 +157,10 @@ sessions.forEach(s => {
     e.stopPropagation();
     if (!confirm('Delete this chat permanently?')) return;
     try {
-      await fetch(`${API}/session/${s.session_id}`, { method: 'DELETE' });
-      if (currentSessionId === s.session_id) showWelcome();
+      await api(`/session/${encodeURIComponent(s.session_id)}`, { method: 'DELETE' });
+      if (currentSessionId === s.session_id) newChat();
       loadSessions();
-    } catch(err) { note('Could not delete. Try again.'); }
+    } catch(err) { note(err.message); }
   };
 
   item.appendChild(label);
@@ -170,7 +168,7 @@ sessions.forEach(s => {
   list.appendChild(item);
 });
       } catch(e) {
-        console.log('Could not load sessions', e);
+        list.innerHTML = '<div class="sidebar-empty">Could not load your conversations.</div>';
       }
     }
 
@@ -180,68 +178,79 @@ sessions.forEach(s => {
       el.classList.add('active');
 
       chatDisplay.innerHTML = '';
+      recentTurns = [];
+      showTyping();
       try {
-        const res = await fetch(`${API}/session/${sessionId}`);
-        const messages = await res.json();
+        const messages = await api(`/session/${encodeURIComponent(sessionId)}`);
+        if (currentSessionId !== sessionId) return;
+        removeTyping();
         messages.forEach(m => {
           appendMessage(m.message, 'user');
           appendMessage(m.ai_reply, 'ai');
         });
       } catch(e) {
+        if (currentSessionId !== sessionId) return;
+        removeTyping();
         appendMessage('Could not load this conversation.', 'ai');
       }
     }
 
-    async function getMemoryContext() {
-      try {
-        const res = await fetch(`${API}/memory/${userId}`);
-        const memory = await res.json();
-        if (memory.total_sessions > 0) {
-          return `You are a returning user. You've had ${memory.total_sessions} conversations. Your most common emotion has been "${memory.top_emotion}". Recent topics: ${memory.recent_topics?.join(', ')}.`;
-        }
-      } catch(e) {}
-      return '';
-    }
-
     async function showWelcome() {
+      const sessionId = currentSessionId;
+      const show = (text) => {
+        // Skip a late greeting if the user already sent a message or opened another chat
+        if (currentSessionId !== sessionId || chatDisplay.querySelector('.message.user')) return;
+        removeTyping();
+        appendMessage(text, 'ai');
+      };
+      showTyping();
       try {
         const userName = localStorage.getItem('user_name') || 'friend';
-        const res = await fetch(`${API}/greeting/${userId}?name=${encodeURIComponent(userName)}`);
-        const data = await res.json();
-        appendMessage(data.greeting, 'ai');
+        const data = await api(`/greeting?name=${encodeURIComponent(userName.slice(0, 80))}`);
+        show(data.greeting);
       } catch(e) {
-        appendMessage(`Hello 🌸 I'm your Mirra AI companion. I'm here to listen and support you. What's on your mind today?`, 'ai');
+        show(`Hello 🌸 I'm your Mirra AI companion. I'm here to listen and support you. What's on your mind today?`);
       }
     }
 
     async function processChatMessage(message) {
+      if (sending) return;
+      sending = true;
+      const sendBtn = document.querySelector('.send-btn');
+      sendBtn.disabled = true;
+      removeTyping();
       appendMessage(message, 'user');
       showTyping();
 
+      const sessionId = currentSessionId;
+      const anonymous = localStorage.getItem(`anon_mode_${userId}`) === 'true';
       try {
-        const anonMode = localStorage.getItem(`anon_mode_${userId}`) === "true";
-      const effectiveUserId = anonMode ? "anonymous" : userId;
-      const res = await fetch(`${API}/chat?user_id=${encodeURIComponent(effectiveUserId)}&message=${encodeURIComponent(message)}&session_id=${encodeURIComponent(currentSessionId)}`, { method: 'POST' });
-        const data = await res.json();
-        removeTyping();
-
-        if (!res.ok) {
-          appendMessage('Sorry, something went wrong. Please try again.', 'ai');
-          return;
+        const data = await api('/chat', {
+          method: 'POST',
+          body: { message, session_id: sessionId, anonymous, recent: anonymous ? recentTurns : [] }
+        });
+        const reply = data.reply || 'I am here to listen.';
+        if (currentSessionId === sessionId) {
+          removeTyping();
+          appendMessage(reply, 'ai');
+          recentTurns = [...recentTurns, { message, ai_reply: reply.slice(0, 8000) }].slice(-10);
         }
-
-        appendMessage(data.reply || 'I am here to listen.', 'ai');
-        loadSessions(); // refresh sidebar
+        if (!anonymous) loadSessions(); // refresh sidebar
       } catch (err) {
-        removeTyping();
-        appendMessage('Network error. Please check your server connection.', 'ai');
+        if (currentSessionId === sessionId) {
+          removeTyping();
+          appendMessage(err.message, 'ai');
+        }
+      } finally {
+        sending = false;
+        sendBtn.disabled = false;
       }
     }
 
     async function sendMessage() {
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
-      if (!text) return;
+      if (!text || sending) return;
       input.value = '';
       input.style.height = 'auto';
       await processChatMessage(text);
@@ -259,26 +268,27 @@ sessions.forEach(s => {
 
     function newChat() {
       currentSessionId = generateSessionId();
+      recentTurns = [];
       chatDisplay.innerHTML = '';
       document.querySelectorAll('.session-item').forEach(i => i.classList.remove('active'));
       showWelcome();
     }
 
-    window.onload = async () => {
-      if (!userId) {
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!isLoggedIn()) {
         window.location.href = 'signin.html';
         return;
       }
 
-      await loadSessions();
+      loadSessions();
       await showWelcome();
 
       const urlParams = new URLSearchParams(window.location.search);
       const moodFromLanding = urlParams.get('initialMood');
       if (moodFromLanding) {
-        await processChatMessage(moodFromLanding);
+        await processChatMessage(moodFromLanding.slice(0, 4000));
       }
-    };
+    });
   </script>
 <script>fillArt();</script>
 </body>

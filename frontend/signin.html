@@ -40,26 +40,13 @@
               <span class="field-icon" data-g="lock"></span>
               <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
             </div>
-            <div class="forgot-link">Forgot password?</div>
-
+            <p class="form-error" id="signinError" role="alert" hidden></p>
             <button type="submit" class="auth-submit">Sign In</button>
           </form>
 
           <div class="divider"><span>or continue with</span></div>
           <div class="social-row">
-            <div id="g_id_onload"
-              data-client_id="892809143728-qr7s9vs642l137cspepi4s709gu67qbh.apps.googleusercontent.com"
-              data-callback="handleGoogleSignIn"
-              data-auto_prompt="false">
-            </div>
-            <div class="g_id_signin"
-              data-type="standard"
-              data-shape="pill"
-              data-theme="outline"
-              data-text="continue_with"
-              data-size="large"
-              data-logo_alignment="left">
-            </div>
+            <div id="googleButton"><span class="google-status">Loading Google sign-in…</span></div>
           </div>
           <p class="toggle-text">
             Don't have an account?
@@ -76,7 +63,7 @@
             <div class="field-group">
               <div class="field-wrap">
                 <span class="field-icon" data-g="person"></span>
-                <input id="fullName" type="text" placeholder="Full name" autocomplete="name" required>
+                <input id="fullName" type="text" placeholder="Full name" autocomplete="name" maxlength="80" required>
               </div>
               <div class="field-wrap">
                 <span class="field-icon" data-g="mail"></span>
@@ -84,14 +71,15 @@
               </div>
               <div class="field-wrap">
                 <span class="field-icon" data-g="lock"></span>
-                <input id="signupPassword" type="password" placeholder="Password" autocomplete="new-password" required>
+                <input id="signupPassword" type="password" placeholder="Password (8 characters or more)" autocomplete="new-password" minlength="8" maxlength="72" required>
               </div>
               <div class="field-wrap">
                 <span class="field-icon" data-g="lock"></span>
-                <input id="signupConfirm" type="password" placeholder="Confirm password" autocomplete="new-password" required>
+                <input id="signupConfirm" type="password" placeholder="Confirm password" autocomplete="new-password" maxlength="72" required>
               </div>
             </div>
 
+            <p class="form-error" id="signupError" role="alert" hidden></p>
             <button type="submit" class="auth-submit">Create Account</button>
           </form>
 
@@ -107,35 +95,47 @@
 <script src="theme/boxes.js"></script>
 <script src="theme/sky.js"></script>
 <script src="theme/ui.js"></script><script src="auth.js"></script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
-    const BASE = (typeof API_BASE_URL !== 'undefined') ? API_BASE_URL : ((typeof AUTH_API !== 'undefined') ? AUTH_API : window.location.origin);
+    function showFormError(id, message) {
+      const el = document.getElementById(id);
+      el.textContent = message;
+      el.hidden = !message;
+    }
 
-    async function handleGoogleSignIn(response) {
+    // Runs one sign-in attempt at a time, with the button showing it is busy.
+    async function submitAuth(button, busyText, errorId, request) {
+      if (button?.disabled) return;
+      const label = button?.textContent;
+      if (button) { button.disabled = true; button.textContent = busyText; }
+      showFormError(errorId, '');
       try {
-        const res = await fetch(`${BASE}/auth/google`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: response.credential })
-        });
-
-        const result = await res.json();
-
-        if (res.ok) {
-          localStorage.setItem('user_id', result.user_id);
-          localStorage.setItem('user_name', result.full_name);
-          localStorage.setItem('user_email', result.email);
-          const savedAvatar = localStorage.getItem('saved_avatar_' + result.email);
-          localStorage.setItem('user_avatar', savedAvatar || result.picture || '');
-          window.location.href = 'index.html';
-        } else {
-          note(result.detail || 'Google sign in failed');
-        }
-      } catch(e) {
-        console.error('Google auth error', e);
-        note('Network error during Google sign in');
+        saveSession(await request());
+        window.location.href = 'index.html';
+      } catch (e) {
+        showFormError(errorId, e.message);
+        if (button) { button.disabled = false; button.textContent = label; }
       }
     }
+
+    function handleGoogleSignIn(response) {
+      note('Signing in with Google…');
+      submitAuth(null, '', 'signinError', () => api('/auth/google', { method: 'POST', body: { token: response.credential } }));
+    }
+
+    function renderGoogleButton() {
+      const slot = document.getElementById('googleButton');
+      google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleGoogleSignIn });
+      slot.replaceChildren();
+      google.accounts.id.renderButton(slot, {
+        type: 'standard', shape: 'pill', theme: 'outline', text: 'continue_with', size: 'large', logo_alignment: 'left'
+      });
+    }
+
+    function googleUnavailable() {
+      document.querySelector('.google-status').textContent = 'Google sign-in is unavailable right now. Please use your email.';
+    }
+
+    if (new URLSearchParams(location.search).has('expired')) showFormError('signinError', 'Your session ended. Please sign in again.');
 
     function switchForm(target) {
       const signin = document.getElementById('signinPanel');
@@ -156,45 +156,9 @@
     async function onSignIn(event) {
       event.preventDefault();
       
-      const email = document.getElementById('email').value;
+      const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
-
-      try {
-        const response = await fetch(`${BASE}/auth/signin`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password })
-        });
-
-        const result = await response.json();
-
-        if (response.ok) {
-          console.log("Login Success!", result);
-          localStorage.setItem('user_id', result.user_id);
-          localStorage.setItem('user_name', result.full_name);
-          localStorage.setItem('user_email', email);
-          window.location.href = 'index.html';
-        } else if (response.status === 401) {
-          const nameCandidate = email.split('@')[0];
-          const signupResponse = await fetch(`${BASE}/auth/signup`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password, full_name: nameCandidate })
-          });
-
-          const signupResult = await signupResponse.json();
-          if (signupResponse.ok) {
-            console.log('Auto-created new account, retrying sign-in');
-            await onSignIn(event);
-          } else {
-            note('Login failed and auto-signup failed: ' + (signupResult.detail || 'Unknown error'));
-          }
-        } else {
-          note("Login Failed: " + result.detail);
-        }
-      } catch (error) {
-        console.error("Fetch error:", error);
-      }
+      await submitAuth(event.submitter, 'Signing in…', 'signinError', () => api('/auth/signin', { method: 'POST', body: { email, password } }));
     }
 
     document.getElementById('signInForm')?.addEventListener('submit', onSignIn);
@@ -207,38 +171,22 @@
       const confirm = document.getElementById('signupConfirm').value;
 
       if (!fullName || !email || !password || !confirm) {
-        note('Please fill in all fields');
+        showFormError('signupError', 'Please fill in all fields.');
         return;
       }
 
       if (password !== confirm) {
-        note('Passwords do not match');
+        showFormError('signupError', 'Passwords do not match.');
         return;
       }
 
-      try {
-        const response = await fetch(`${BASE}/auth/signup`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password, full_name: fullName })
-        });
-
-        const result = await response.json();
-
-        if (response.ok) {
-          note('Account created! Please sign in.');
-          switchForm('signin');
-        } else {
-          note('Sign up failed: ' + (result.detail || 'Unknown error'));
-        }
-      } catch (error) {
-        console.error('Signup fetch error:', error);
-        note('Network error during signup');
-      }
+      await submitAuth(event.submitter, 'Creating account…', 'signupError',
+        () => api('/auth/signup', { method: 'POST', body: { email, password, full_name: fullName } }));
     }
 
     document.getElementById('signupForm')?.addEventListener('submit', onSignUp);
   </script>
+<script src="https://accounts.google.com/gsi/client" async onload="renderGoogleButton()" onerror="googleUnavailable()"></script>
 <script>fillArt();</script>
 </body>
 </html>

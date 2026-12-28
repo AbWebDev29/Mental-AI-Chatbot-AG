@@ -1,60 +1,93 @@
 import os
+import asyncio
 import datetime
 import difflib
 from pathlib import Path
 from dotenv import load_dotenv
 from typing import Optional, List, Dict, Any, Union
 
-from fastapi import FastAPI, HTTPException, Query
+from bson import ObjectId
+from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-import certifi
-from motor.motor_asyncio import AsyncIOMotorClient # or MongoClient if you use the sync version
+from pydantic import BaseModel, EmailStr, Field, field_validator
+from pymongo.errors import DuplicateKeyError, PyMongoError
 
 # 1. Environment Configuration
 env_path = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(dotenv_path=env_path, override=True)
 
 # Internal module imports
-from database import connect_to_mongo, save_session_data, db, get_latest_session_messages
+from database import connect_to_mongo, save_session_data, db, get_session_context
 from nlp_engine import get_clinical_markers, get_secondary_variation, get_opening_phrase, get_llama_clinical_analysis
 from llm_service import generate_llama_response, generate_greeting
+from security import (
+    BCRYPT_MAX_BYTES, chat_day_limit, chat_minute_limit, create_token, current_user_id,
+    failed_login_limit, greeting_limit, hash_password, is_hashed, jwt_secret, limit_auth_by_ip, verify_password,
+)
 
 # 2. Initialization
 app = FastAPI(title="Clinical AI Assistant API")
 
 # --- CORS MIDDLEWARE ---
-origins = ["*"]  # Allow all origins during local dev
+# Comma-separated list in ALLOWED_ORIGINS replaces the default sites.
+origins = [o.strip().rstrip("/") for o in os.getenv("ALLOWED_ORIGINS", "https://mirraai.vercel.app,https://mirraaiag.vercel.app").split(",") if o.strip()]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 @app.on_event("startup")
 async def startup_db_client():
+    jwt_secret()  # stop here if it is missing or too short
     await connect_to_mongo()
-
-@app.on_event("startup")
-async def create_test_user():
-    # This will create a user automatically so you can test Sign In
-    user = await db.users.find_one({"email": "test@me.com"})
-    if not user:
-        await db.users.insert_one({"email": "test@me.com", "password": "123", "full_name": "Test User"})
-        print("👤 Test user created: test@me.com / 123")
+    try:
+        await db.users.create_index(
+            "email", unique=True, partialFilterExpression={"email": {"$type": "string"}})
+    except PyMongoError as e:
+        print(f"⚠️ Could not create the unique email index: {type(e).__name__}")
+    try:
+        await db.sessions.create_index([("user_id", 1), ("timestamp", -1), ("_id", -1)])
+        await db.sessions.create_index([("user_id", 1), ("session_id", 1), ("timestamp", 1)])
+    except PyMongoError as e:
+        print(f"⚠️ Could not create the session indexes: {type(e).__name__}")
 
 # --- ROUTES ---
 
+SUMMARY_FIELDS = {
+    "timestamp": 1, "message": 1,
+    "clinical_markers.emotion_tag": 1, "clinical_markers.emotion_cluster": 1,
+}
+
+class ChatTurn(BaseModel):
+    message: str = Field(max_length=4000)
+    ai_reply: str = Field(max_length=8000)
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    session_id: str = Field(default="default", min_length=1, max_length=100)
+    anonymous: bool = False
+    # Anonymous chats are never stored, so the browser sends the recent turns itself.
+    recent: List[ChatTurn] = Field(default_factory=list, max_length=10)
+
 @app.post("/chat")
-async def chat_with_analysis(user_id: str = Query(...), message: str = Query(...), session_id: str = Query(default="default")):
+async def chat_with_analysis(body: ChatRequest, user_id: str = Depends(current_user_id)):
     """
     Processes user message with 'Adaptive Intent Detection' and 'Loop Prevention'.
     """
-    # 1. Fetch Chat History: get the single absolute latest session thread
-    latest_thread = await get_latest_session_messages(user_id)
+    chat_minute_limit.hit(user_id)
+    chat_day_limit.hit(user_id)
+    message, session_id = body.message, body.session_id
+
+    # 1. Fetch Chat History for this session only
+    if body.anonymous:
+        latest_thread = [turn.model_dump() for turn in body.recent]
+    else:
+        latest_thread = await get_session_context(user_id, session_id)
 
     # latest_thread is chronological (oldest -> newest). Build last_responses
     last_responses = []
@@ -74,20 +107,18 @@ async def chat_with_analysis(user_id: str = Query(...), message: str = Query(...
     # Create Context Layer from History
     context_from_history = "\n".join([f"User: {h['user']} AI: {h['ai']}" for h in clean_history])
     
-    # 4. Call Llama 3.2 instead of old markers logic
-    try:
-        ai_reply = generate_llama_response(message, context_from_history)
-    except Exception as e:
-        print(f"Llama Error: {e}")
+    # 4. Get the reply and the clinical analysis at the same time
+    ai_reply, clinical_analysis = await asyncio.gather(
+        run_in_threadpool(generate_llama_response, message, context_from_history),
+        run_in_threadpool(get_llama_clinical_analysis, message, clean_history),
+        return_exceptions=True,
+    )
+    if isinstance(ai_reply, BaseException):
+        print(f"Llama Error: {ai_reply}")
         ai_reply = "I'm here, but I'm having a little trouble thinking. Can we try that again?"
 
-    # 5. Get Clinical Analysis from Llama Taxonomy System
-    clinical_analysis = {}
-    try:
-        # Pass clean_history as-is (it has the right format)
-        clinical_analysis = get_llama_clinical_analysis(message, clean_history)
-    except Exception as e:
-        print(f"⚠️ Clinical Analysis Error: {e}")
+    if isinstance(clinical_analysis, BaseException):
+        print(f"⚠️ Clinical Analysis Error: {clinical_analysis}")
         # Fallback: use safe defaults
         clinical_analysis = {
             "emotion_tag": "Overwhelmed",
@@ -131,78 +162,105 @@ async def chat_with_analysis(user_id: str = Query(...), message: str = Query(...
         markers["source"] = "absolute_repetition_guard"
 
     # 7. Save and Return
-    await save_session_data(user_id, message, ai_reply, clinical_analysis, session_id)
+    if not body.anonymous:
+        await save_session_data(user_id, message, ai_reply, clinical_analysis, session_id)
     return {"reply": ai_reply, "analysis": clinical_analysis, "markers": markers}
 
 # --- AUTH ROUTES ---
-class UserAuth(BaseModel):
-    email: str
-    password: str
-    full_name: Optional[str] = None
+class SignInRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
 
-@app.post("/auth/signup")
-async def signup(auth: UserAuth):
-    existing = await db.users.find_one({"email": auth.email})
-    if existing:
-        raise HTTPException(status_code=400, detail="User already exists")
-    
-    new_user = await db.users.insert_one({
-        "email": auth.email,
-        "auth_provider": "email",
-        "password": auth.password,  # Note: In production, use hashing (bcrypt)
-        "full_name": auth.full_name,
-        "created_at": datetime.datetime.utcnow()
-    })
-    return {"user_id": str(new_user.inserted_id), "status": "success"}
+class SignUpRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8)
+    full_name: Optional[str] = Field(default=None, max_length=80)
 
-@app.post("/auth/signin")
-async def signin(auth: UserAuth):
-    user = await db.users.find_one({"email": auth.email,
-        "auth_provider": "email", "password": auth.password})
-    if not user:
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-    
+    @field_validator("password")
+    @classmethod
+    def fits_bcrypt(cls, value: str) -> str:
+        if len(value.encode()) > BCRYPT_MAX_BYTES:
+            raise ValueError(f"Password must be at most {BCRYPT_MAX_BYTES} bytes")
+        return value
+
+@app.post("/auth/signup", dependencies=[Depends(limit_auth_by_ip)])
+async def signup(auth: SignUpRequest):
+    email = auth.email.lower()
+    if await db.users.find_one({"email": {"$in": [auth.email, email]}}):
+        raise HTTPException(status_code=409, detail="An account with this email already exists. Please sign in.")
+
+    full_name = (auth.full_name or "").strip() or email.split("@")[0]
+    try:
+        new_user = await db.users.insert_one({
+            "email": email,
+            "auth_provider": "email",
+            "password": await run_in_threadpool(hash_password, auth.password),
+            "full_name": full_name,
+            "created_at": datetime.datetime.utcnow()
+        })
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="An account with this email already exists. Please sign in.")
+    user_id = str(new_user.inserted_id)
+    return {"user_id": user_id, "full_name": full_name, "email": email,
+            "token": create_token(user_id), "status": "success"}
+
+@app.post("/auth/signin", dependencies=[Depends(limit_auth_by_ip)])
+async def signin(auth: SignInRequest):
+    typed = auth.email.strip()
+    email = typed.lower()
+    failed_login_limit.check(email)
+
+    # Accounts made before emails were lowercased may be stored as typed.
+    user = await db.users.find_one({"email": {"$in": [typed, email]}, "auth_provider": "email"})
+    stored = user.get("password") if user else None
+    if not await run_in_threadpool(verify_password, auth.password, stored):
+        failed_login_limit.record(email)
+        raise HTTPException(status_code=401, detail="Email or password is incorrect.")
+    failed_login_limit.clear(email)
+
+    if not is_hashed(stored):
+        hashed = await run_in_threadpool(hash_password, auth.password)
+        await db.users.update_one({"_id": user["_id"]}, {"$set": {"password": hashed}})
+
+    user_id = str(user["_id"])
     return {
-        "user_id": str(user["_id"]),
+        "user_id": user_id,
         "full_name": user.get("full_name"),
+        "email": user["email"],
+        "token": create_token(user_id),
         "status": "success"
     }
 
-@app.get("/history/{user_id}")
-async def get_patient_history(user_id: str):
+@app.get("/history")
+async def get_patient_history(user_id: str = Depends(current_user_id)):
     """
     Returns the latest 5 sessions for this user.
     """
     try:
-        cursor = db.sessions.find({"user_id": user_id}).sort("timestamp", -1).limit(20)
-        history = await cursor.to_list(length=5)
-
-        for entry in history:
-            entry["_id"] = str(entry["_id"])
-
-        return history
+        cursor = db.sessions.find(
+            {"user_id": user_id},
+            {"_id": 0, "session_id": 1, "timestamp": 1, "clinical_markers": 1},
+        ).sort("timestamp", -1).limit(5)
+        return await cursor.to_list(length=5)
     except Exception as e:
         print(f"❌ HISTORY ERROR: {str(e)}")
         raise HTTPException(status_code=500, detail="Database retrieval failed")
     
-from llm_service import generate_llama_response, generate_greeting
-
-@app.delete("/auth/delete/{user_id}")
-async def delete_account(user_id: str):
-    from bson import ObjectId
+@app.delete("/auth/account")
+async def delete_account(user_id: str = Depends(current_user_id)):
     try:
-        # Delete user
-        await db.users.delete_one({"_id": ObjectId(user_id)})
-        # Delete all their chat sessions too
+        # Chats first: if this fails halfway, the user can still sign in and retry
         await db.sessions.delete_many({"user_id": user_id})
+        await db.users.delete_one({"_id": ObjectId(user_id)})
         return {"status": "deleted"}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except PyMongoError as e:
+        print(f"❌ DELETE ACCOUNT ERROR: {type(e).__name__}")
+        raise HTTPException(status_code=500, detail="Could not delete the account. Please try again.")
 
 # --- SESSION ROUTES ---
 
-@app.get("/sessions/{user_id}")
-async def get_user_sessions(user_id: str):
+@app.get("/sessions")
+async def get_user_sessions(user_id: str = Depends(current_user_id)):
     """
     Returns grouped conversations for the sidebar.
     Each session has a session_id, first message, and timestamp.
@@ -228,31 +286,32 @@ async def get_user_sessions(user_id: str):
         return sessions
     except Exception as e:
         print(f"❌ SESSIONS ERROR: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Something went wrong. Please try again.")
 
 @app.get("/session/{session_id}")
-async def get_session_messages(session_id: str):
+async def get_session_messages(session_id: str, user_id: str = Depends(current_user_id)):
     """
     Returns all messages for a specific session.
     """
     try:
-        cursor = db.sessions.find({"session_id": session_id}).sort("timestamp", 1)
+        cursor = db.sessions.find({"session_id": session_id, "user_id": user_id}).sort("timestamp", 1)
         messages = await cursor.to_list(length=100)
         for m in messages:
             m["_id"] = str(m["_id"])
             m["timestamp"] = str(m["timestamp"])
         return messages
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"❌ DATABASE ERROR: {type(e).__name__}")
+        raise HTTPException(status_code=500, detail="Something went wrong. Please try again.")
 
-@app.get("/memory/{user_id}")
-async def get_user_memory(user_id: str):
+@app.get("/memory")
+async def get_user_memory(user_id: str = Depends(current_user_id)):
     """
     Returns a memory summary of the user's past conversations.
     Used to give the bot context about who the user is.
     """
     try:
-        cursor = db.sessions.find({"user_id": user_id}).sort([("timestamp", -1), ("_id", -1)]).limit(50)
+        cursor = db.sessions.find({"user_id": user_id}, SUMMARY_FIELDS).sort([("timestamp", -1), ("_id", -1)]).limit(50)
         history = await cursor.to_list(length=50)
 
         emotions = [h.get("clinical_markers", {}).get("emotion_tag") for h in history if h.get("clinical_markers")]
@@ -317,17 +376,19 @@ async def get_user_memory(user_id: str):
             "latest_topic": latest_topic
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"❌ DATABASE ERROR: {type(e).__name__}")
+        raise HTTPException(status_code=500, detail="Something went wrong. Please try again.")
 
-@app.get("/greeting/{user_id}")
-async def get_dynamic_greeting(user_id: str, name: str = Query(default="friend")):
+@app.get("/greeting")
+async def get_dynamic_greeting(name: str = Query(default="friend", max_length=80), user_id: str = Depends(current_user_id)):
     """
     Generates a dynamic, personalised welcome greeting by reading the user's
     real conversation history from MongoDB and passing it to Gemini.
     """
+    greeting_limit.hit(user_id)
     try:
         # 1. Build the same memory summary used by /memory
-        cursor = db.sessions.find({"user_id": user_id}).sort([("timestamp", -1), ("_id", -1)]).limit(50)
+        cursor = db.sessions.find({"user_id": user_id}, SUMMARY_FIELDS).sort([("timestamp", -1), ("_id", -1)]).limit(50)
         history = await cursor.to_list(length=50)
 
         emotions = [
@@ -406,7 +467,7 @@ async def get_dynamic_greeting(user_id: str, name: str = Query(default="friend")
             }
 
         # 3. Returning user → generate a dynamic greeting via Gemini
-        greeting_text = generate_greeting(name, memory)
+        greeting_text = await run_in_threadpool(generate_greeting, name, memory)
         return {"greeting": greeting_text}
 
     except Exception as e:
@@ -420,50 +481,57 @@ async def get_dynamic_greeting(user_id: str, name: str = Query(default="friend")
         }
 
 # --- SECURE GOOGLE AUTH ---
-from google.oauth2 import id_token
+from google.auth.exceptions import GoogleAuthError, TransportError
 from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token
 
-GOOGLE_CLIENT_ID = "482645097952-9ltr5vpaoh9e0totmj00qj19f5u87ltp.apps.googleusercontent.com"
+# Public value. It must match GOOGLE_CLIENT_ID in frontend/auth.js.
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID") or "892809143728-qr7s9vs642l137cspepi4s709gu67qbh.apps.googleusercontent.com"
 
 class GoogleAuthRequest(BaseModel):
-    token: str
+    token: str = Field(min_length=1, max_length=8192)
 
-@app.post("/auth/google")
+def verify_google_token(token: str) -> dict:
+    return id_token.verify_oauth2_token(token, google_requests.Request(), GOOGLE_CLIENT_ID, clock_skew_in_seconds=10)
+
+@app.post("/auth/google", dependencies=[Depends(limit_auth_by_ip)])
 async def google_auth(body: GoogleAuthRequest):
     try:
-        # Verify the token with Google's servers
-        idinfo = id_token.verify_oauth2_token(
-            body.token,
-            google_requests.Request(),
-            GOOGLE_CLIENT_ID
-        )
+        idinfo = await run_in_threadpool(verify_google_token, body.token)
+    except TransportError:
+        raise HTTPException(status_code=503, detail="Could not reach Google. Please try again.")
+    except (ValueError, GoogleAuthError) as e:
+        print(f"⚠️ Google token rejected: {type(e).__name__}")
+        raise HTTPException(status_code=401, detail="Google sign-in failed. Please try again.")
 
-        email = idinfo.get("email")
-        name = idinfo.get("name", email.split("@")[0])
-        google_id = idinfo.get("sub")  # unique Google user ID
-        picture = idinfo.get("picture", "")
+    email = (idinfo.get("email") or "").lower()
+    if not email or not idinfo.get("email_verified"):
+        raise HTTPException(status_code=400, detail="Your Google account needs a verified email address.")
+    google_id = idinfo["sub"]  # stays the same even if the email changes
+    name = idinfo.get("name") or email.split("@")[0]
+    picture = idinfo.get("picture", "")
 
-        if not email:
-            raise HTTPException(status_code=400, detail="Email not found in token")
-
-        # Check if user exists
-        user = await db.users.find_one({"email": email})
-
-        if user:
-            # If user exists but was created with password (not Google), block them
-            if user.get("auth_provider") == "email":
-                raise HTTPException(
-                    status_code=400,
-                    detail="This email is registered with a password. Please sign in with email instead."
-                )
-            # Update their info in case name/picture changed
-            await db.users.update_one(
-                {"email": email},
-                {"$set": {"full_name": name, "picture": picture, "google_id": google_id}}
+    user = await db.users.find_one({"google_id": google_id})
+    if not user:
+        user = await db.users.find_one({"email": {"$in": [idinfo["email"], email]}})
+        if user and user.get("auth_provider") != "google":
+            # Password accounts never proved they own the email, so they are not linked automatically
+            raise HTTPException(
+                status_code=409,
+                detail="This email is registered with a password. Please sign in with email instead."
             )
-        else:
-            # Create new Google user
-            await db.users.insert_one({
+        if user and user.get("google_id") and user["google_id"] != google_id:
+            raise HTTPException(status_code=409, detail="This email belongs to a different Google account.")
+
+    if user:
+        await db.users.update_one(
+            {"_id": user["_id"]},
+            {"$set": {"full_name": name, "picture": picture, "google_id": google_id}}
+        )
+        user_id = str(user["_id"])
+    else:
+        try:
+            created = await db.users.insert_one({
                 "email": email,
                 "full_name": name,
                 "google_id": google_id,
@@ -471,23 +539,24 @@ async def google_auth(body: GoogleAuthRequest):
                 "auth_provider": "google",
                 "created_at": datetime.datetime.utcnow()
             })
-            user = await db.users.find_one({"email": email})
+        except DuplicateKeyError:
+            raise HTTPException(status_code=409, detail="This account was just created. Please sign in again.")
+        user_id = str(created.inserted_id)
 
-        return {
-            "user_id": str(user["_id"]),
-            "full_name": name,
-            "email": email,
-            "picture": picture,
-            "status": "success"
-        }
-
-    except ValueError as e:
-        raise HTTPException(status_code=401, detail=f"Invalid Google token: {str(e)}")
+    return {
+        "user_id": user_id,
+        "full_name": name,
+        "email": email,
+        "picture": picture,
+        "token": create_token(user_id),
+        "status": "success"
+    }
 
 @app.delete("/session/{session_id}")
-async def delete_session(session_id: str):
+async def delete_session(session_id: str, user_id: str = Depends(current_user_id)):
     try:
-        result = await db.sessions.delete_many({"session_id": session_id})
+        result = await db.sessions.delete_many({"session_id": session_id, "user_id": user_id})
         return {"deleted": result.deleted_count, "session_id": session_id}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"❌ DATABASE ERROR: {type(e).__name__}")
+        raise HTTPException(status_code=500, detail="Something went wrong. Please try again.")

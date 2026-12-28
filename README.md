@@ -71,7 +71,7 @@ Built as a production-grade application with real authentication, persistent mem
 | **AI — Responses** | Ollama (Llama 3.2 3B) — runs locally |
 | **AI — Analysis** | Google Gemini via google-genai |
 | **Auth** | Google OAuth 2.0 (server-side verification) |
-| **NLP** | spaCy, custom clinical taxonomy system |
+| **NLP** | Custom clinical taxonomy system |
 | **Security** | google-auth, certifi |
 
 ---
@@ -129,7 +129,6 @@ cd Mental-AI-Chatbot-AG
 python -m venv venv
 source venv/bin/activate  # Mac/Linux
 pip install -r requirements.txt
-python -m spacy download en_core_web_sm
 ```
 
 ### 3. Configure environment variables
