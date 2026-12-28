@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gratitude Jar</title>
+<link rel="stylesheet" href="styles/global.css">
+<link rel="stylesheet" href="styles/games.css">
+</head>
+<body data-page="game-gratitude" data-chart="50,46,.42" data-chart-sm="50,40,.35" data-quiet="10,6,90,94" class="g-gratitude">
+<div class="gradient-bg"></div>
+<div class="container">
+  <span class="jar" data-g="gratitude"></span>
+  <h1>Gratitude Jar</h1>
+  <p>Drop something you're grateful for into the jar. Watch your blessings fill up.</p>
+  <div class="count" id="count">0 gratitudes collected</div>
+  <input type="text" id="inp" placeholder="I'm grateful for..." maxlength="100" onkeydown="if(event.key==='Enter')add()">
+  <button class="btn" onclick="add()">Drop it in</button>
+  <div class="notes" id="notes"><div class="empty">Your jar is empty — add your first gratitude!</div></div>
+</div>
+<script src="theme/art.js"></script>
+<script src="theme/boxes.js"></script>
+<script src="theme/sky.js"></script>
+<script src="theme/ui.js"></script>
+<script>
+let items = JSON.parse(localStorage.getItem('gratitude_jar') || '[]');
+const emojis = ['','','','','','','','','',''];
+function render() {
+  const n = document.getElementById('notes');
+  const c = document.getElementById('count');
+  c.textContent = items.length + ' gratitude' + (items.length !== 1 ? 's' : '') + ' collected';
+  if (!items.length) { n.innerHTML = '<div class="empty">Your jar is empty — add your first gratitude!</div>'; return; }
+  n.innerHTML = [...items].reverse().map((t,i) => `<div class="note">${t.replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';')}</div>`).join('');
+}
+function add() {
+  const inp = document.getElementById('inp');
+  const val = inp.value.trim();
+  if (!val) return;
+  items.push(val);
+  localStorage.setItem('gratitude_jar', JSON.stringify(items));
+  inp.value = '';
+  render();
+}
+render();
+</script>
+<script>fillArt();</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kindness Challenge</title>
+<link rel="stylesheet" href="styles/global.css">
+<link rel="stylesheet" href="styles/games.css">
+</head>
+<body data-page="game-kindness" data-chart="50,46,.42" data-chart-sm="50,40,.35" data-quiet="10,6,90,94" class="g-kindness">
+<div class="gradient-bg"></div>
+<div class="container">
+  <h1>Kindness Challenge</h1>
+  <p>Small acts of kindness boost your mood instantly — for you and others</p>
+  <div class="card" id="card">
+    <span class="card-icon" id="icon">🌸</span>
+    <div class="card-title" id="title">Loading...</div>
+    <div class="card-desc" id="desc"></div>
+    <div class="tags" id="tags"></div>
+  </div>
+  <div class="actions">
+    <button class="btn btn-done" onclick="done()">I did this!</button>
+    <button class="btn btn-skip" onclick="next()">Skip</button>
+  </div>
+  <div class="score" id="score">0 acts of kindness today 💜</div>
+</div>
+<script src="theme/art.js"></script>
+<script src="theme/boxes.js"></script>
+<script src="theme/sky.js"></script>
+<script src="theme/ui.js"></script>
+<script>
+const challenges = [
+  {i:'💌',t:'Send a kind message',d:'Text someone you haven\'t spoken to in a while and let them know you\'re thinking of them.',tags:['Connection','5 min']},
+  {i:'😊',t:'Compliment a stranger',d:'Give a genuine compliment to someone today — a barista, classmate, or anyone around you.',tags:['Social','Instant']},
+  {i:'🫂',t:'Check in on a friend',d:'Ask a friend "how are you really doing?" and actually listen to the answer.',tags:['Friendship','10 min']},
+  {i:'📝',t:'Write yourself a kind note',d:'Write 3 things you like about yourself on a sticky note and put it somewhere you\'ll see it.',tags:['Self-love','5 min']},
+  {i:'🌿',t:'Do something for nature',d:'Water a plant, pick up a piece of litter, or spend 5 minutes outside being grateful.',tags:['Nature','5 min']},
+  {i:'🙏',t:'Thank someone sincerely',d:'Think of someone who helped you recently. Thank them properly — tell them what it meant.',tags:['Gratitude','5 min']},
+  {i:'☕',t:'Do something nice for family',d:'Make tea for someone at home, help with a chore without being asked, or just give a hug.',tags:['Family','10 min']},
+  {i:'💜',t:'Be kind to yourself',d:'Cancel one thing you\'re dreading today if you can. Rest is not laziness. You deserve grace.',tags:['Self-care','Instant']},
+  {i:'📖',t:'Share something helpful',d:'Send an article, song, or resource to someone who might need it right now.',tags:['Sharing','5 min']},
+  {i:'🌟',t:'Celebrate someone',d:'Tell a friend about something you admire about them specifically. Make it concrete and real.',tags:['Connection','5 min']},
+];
+let idx = Math.floor(Math.random()*challenges.length), done_count = 0;
+function render() {
+  const c = challenges[idx];
+  document.getElementById('icon').textContent = c.i;
+  document.getElementById('title').textContent = c.t;
+  document.getElementById('desc').textContent = c.d;
+  document.getElementById('tags').innerHTML = c.tags.map(t=>`<span class="tag">${t}</span>`).join('');
+}
+function next() { idx = (idx+1)%challenges.length; render(); }
+function done() {
+  done_count++;
+  document.getElementById('score').textContent = done_count + ' act'+(done_count!==1?'s':'')+' of kindness today';
+  next();
+}
+render();
+</script>
+<script>fillArt();</script>
+</body>
+</html>

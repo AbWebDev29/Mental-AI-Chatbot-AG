@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rain Sounds</title>
+<link rel="stylesheet" href="styles/global.css">
+<link rel="stylesheet" href="styles/games.css">
+</head>
+<body data-page="game-rain" data-chart="50,46,.42" data-chart-sm="50,40,.35" data-quiet="10,6,90,94" class="g-rain">
+<div class="gradient-bg"></div>
+<div class="drops" id="drops"></div>
+<div class="container">
+  <span class="scene" data-g="rain"></span>
+  <h1>Rain Sounds</h1>
+  <p>Close your eyes and let the rain wash your worries away</p>
+  <div class="controls">
+    <div class="sound-row"><span class="sound-label">Rain</span><input type="range" id="rainVol" min="0" max="1" step="0.01" value="0.6" oninput="setVol('rain',this.value)"></div>
+    <div class="sound-row"><span class="sound-label">Thunder</span><input type="range" id="thunderVol" min="0" max="1" step="0.01" value="0.2" oninput="setVol('thunder',this.value)"></div>
+    <div class="sound-row"><span class="sound-label">Wind</span><input type="range" id="windVol" min="0" max="1" step="0.01" value="0.3" oninput="setVol('wind',this.value)"></div>
+  </div>
+  <div class="timer" id="timer">5:00</div>
+  <button class="btn" id="btn" onclick="toggle()">Start Rain</button>
+</div>
+<script src="theme/art.js"></script>
+<script src="theme/boxes.js"></script>
+<script src="theme/sky.js"></script>
+<script src="theme/ui.js"></script>
+<script>
+let ctx;
+let playing = false, interval, seconds = 300;
+const nodes = {};
+
+function makeNoise(type, vol) {
+  const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource();
+  src.buffer = buf; src.loop = true;
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+  gain.gain.value = vol;
+  if (type === 'rain') { filter.type = 'bandpass'; filter.frequency.value = 2000; filter.Q.value = 0.5; }
+  else if (type === 'thunder') { filter.type = 'lowpass'; filter.frequency.value = 200; }
+  else { filter.type = 'highpass'; filter.frequency.value = 500; }
+  src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+  src.start(); nodes[type] = gain; return gain;
+}
+
+function setVol(type, val) { if (nodes[type]) nodes[type].gain.value = parseFloat(val); }
+
+function createDrops() {
+  const c = document.getElementById('drops');
+  for (let i = 0; i < 60; i++) {
+    const d = document.createElement('div');
+    d.className = 'drop';
+    d.style.left = Math.random() * 100 + 'vw';
+    d.style.height = (10 + Math.random() * 20) + 'px';
+    d.style.animationDuration = (0.5 + Math.random()) + 's';
+    d.style.animationDelay = Math.random() * 2 + 's';
+    c.appendChild(d);
+  }
+}
+
+function toggle() {
+  if (!playing) {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume();
+    makeNoise('rain', parseFloat(document.getElementById('rainVol').value));
+    makeNoise('thunder', parseFloat(document.getElementById('thunderVol').value));
+    makeNoise('wind', parseFloat(document.getElementById('windVol').value));
+    createDrops();
+    playing = true;
+    document.getElementById('btn').textContent = 'Pause';
+    interval = setInterval(() => {
+      if (--seconds <= 0) { seconds = 0; toggle(); }
+      const m = Math.floor(seconds/60), s = seconds%60;
+      document.getElementById('timer').textContent = m + ':' + String(s).padStart(2,'0');
+    }, 1000);
+  } else {
+    ctx.suspend(); playing = false;
+    document.getElementById('btn').textContent = 'Resume';
+    clearInterval(interval);
+    document.getElementById('drops').innerHTML = '';
+  }
+}
+</script>
+<script>fillArt();</script>
+</body>
+</html>

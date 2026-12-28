@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How are you feeling?</title>
+<link rel="stylesheet" href="styles/global.css">
+<link rel="stylesheet" href="styles/games.css">
+</head>
+<body data-page="game-mood" data-chart="50,46,.42" data-chart-sm="50,40,.35" data-quiet="10,6,90,94" class="g-mood">
+<div class="gradient-bg"></div>
+<div class="container">
+  <h1>How are you feeling? </h1>
+  <p>Pick the emotion that feels closest to where you are right now</p>
+  <div class="moods">
+    <div class="mood-btn" role="button" tabindex="0" onclick="select(this,'Happy','You\'re in a good place right now! Use this energy to do something you love — call a friend, go for a walk, or journal about what\'s making you happy.')"><span class="mood-emoji" data-face="happy"></span>Happy</div>
+    <div class="mood-btn" role="button" tabindex="0" onclick="select(this,'Sad','Feeling sad is okay. It\'s your heart processing something important. Try to be gentle with yourself today — rest, hydrate, and let yourself feel it. You don\'t have to fix anything right now.')"><span class="mood-emoji" data-face="sad"></span>Sad</div>
+    <div class="mood-btn" role="button" tabindex="0" onclick="select(this,'Anxious','Anxiety can feel overwhelming. Try box breathing: inhale 4 counts, hold 4, exhale 4, hold 4. Your nervous system will start to calm. You are safe right now.')"><span class="mood-emoji" data-face="anxious"></span>Anxious</div>
+    <div class="mood-btn" role="button" tabindex="0" onclick="select(this,'Frustrated','Frustration means you care about something. Take 3 deep breaths and step away for 5 minutes. Sometimes the best thing is to pause before reacting.')"><span class="mood-emoji" data-face="frustrated"></span>Frustrated</div>
+    <div class="mood-btn" role="button" tabindex="0" onclick="select(this,'Tired','Rest is not laziness — it\'s maintenance. If you can, take a short break. Even 10 minutes of doing nothing helps. Your body is telling you something important.')"><span class="mood-emoji" data-face="tired"></span>Tired</div>
+    <div class="mood-btn" role="button" tabindex="0" onclick="select(this,'Numb','Feeling numb or disconnected is your mind\'s protective response. Try grounding — hold something cold or warm, notice 5 things around you, take slow breaths. You\'re still here.')"><span class="mood-emoji" data-face="numb"></span>Numb</div>
+    <div class="mood-btn" role="button" tabindex="0" onclick="select(this,'Overwhelmed','When everything feels like too much, do one small thing. Just one. Make tea, wash your face, step outside. You don\'t have to solve everything today.')"><span class="mood-emoji" data-face="overwhelmed"></span>Overwhelmed</div>
+    <div class="mood-btn" role="button" tabindex="0" onclick="select(this,'Grateful','Gratitude is a superpower. Take a moment to write down 3 things you\'re grateful for today — big or small. You\'re carrying more goodness than you realize.')"><span class="mood-emoji" data-face="grateful"></span>Grateful</div>
+  </div>
+  <div class="result" id="result">
+    <h3 id="resultTitle"></h3>
+    <p id="resultText"></p>
+    <button class="btn" onclick="reset()">Check In Again</button>
+  </div>
+</div>
+<script src="theme/art.js"></script>
+<script src="theme/boxes.js"></script>
+<script src="theme/sky.js"></script>
+<script src="theme/ui.js"></script>
+<script>
+function select(el, title, text) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultText').textContent = text;
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('result').scrollIntoView({behavior:'smooth'});
+}
+function reset() {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('result').style.display = 'none';
+}
+</script>
+<script>fillArt();</script>
+</body>
+</html>

@@ -1,2 +1,5 @@
 venv/
 .env
+.local-mongo/
+.env
+atlas-credentials.env

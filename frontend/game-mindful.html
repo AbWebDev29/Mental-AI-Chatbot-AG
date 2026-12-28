@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mindful Moment</title>
+<link rel="stylesheet" href="styles/global.css">
+<link rel="stylesheet" href="styles/games.css">
+</head>
+<body data-page="game-mindful" data-chart="50,46,.42" data-chart-sm="50,40,.35" data-quiet="10,6,90,94" class="g-mindful">
+<div class="gradient-bg"></div>
+<div class="container">
+  <h1>Mindful Moment</h1>
+  <p>A 60-second guided mindfulness pause. Just breathe and be present.</p>
+  <div class="timer-ring">
+    <svg width="180" height="180" viewBox="0 0 180 180">
+      <circle class="bg-ring" cx="90" cy="90" r="80"/>
+      <circle class="progress-ring" id="ring" cx="90" cy="90" r="80"/>
+    </svg>
+    <div class="timer-text">
+      <div class="timer-num" id="num">60</div>
+      <div class="timer-label" id="tlabel">seconds</div>
+    </div>
+  </div>
+  <div class="prompt" id="prompt">Press Start to begin your mindful moment</div>
+  <button class="btn" id="btn" onclick="toggle()">Start</button>
+  <div class="session-count" id="sessions"></div>
+</div>
+<script src="theme/art.js"></script>
+<script src="theme/boxes.js"></script>
+<script src="theme/sky.js"></script>
+<script src="theme/ui.js"></script>
+<script>
+const prompts = [
+  'Close your eyes gently. Notice the weight of your body in your seat.',
+  'Take a slow breath in through your nose... hold... and release through your mouth.',
+  'Notice 3 sounds around you without judging them. Just observe.',
+  'Feel your hands. Notice the temperature, texture of what you\'re touching.',
+  'Your thoughts are like clouds. Watch them pass without chasing them.',
+  'Take another deep breath. You are exactly where you need to be right now.',
+  'Notice your heartbeat. It has been with you through everything.',
+  'Relax your shoulders away from your ears. Unclench your jaw.',
+  'You are safe. You are here. This moment is enough.',
+  'Take one final deep breath. Carry this stillness with you.',
+];
+let running=false,t=60,interval,sessions=parseInt(localStorage.getItem('mindful_sessions')||0);
+if(sessions>0)document.getElementById('sessions').textContent=sessions+' mindful moment'+(sessions!==1?'s':'')+' completed';
+function toggle(){
+  if(!running){
+    running=true;t=60;
+    document.getElementById('btn').textContent='Stop';
+    document.getElementById('tlabel').textContent='seconds';
+    tick();
+    interval=setInterval(tick,1000);
+  } else {
+    running=false;clearInterval(interval);
+    document.getElementById('btn').textContent='Start';
+    document.getElementById('num').textContent='60';
+    document.getElementById('ring').style.strokeDashoffset='502';
+    document.getElementById('prompt').textContent='Press Start to begin your mindful moment';
+  }
+}
+function tick(){
+  document.getElementById('num').textContent=t;
+  document.getElementById('ring').style.strokeDashoffset=502-(502*(60-t)/60);
+  const pi=Math.floor((60-t)/6);
+  if(pi<prompts.length)document.getElementById('prompt').textContent=prompts[pi];
+  if(t===0){
+    clearInterval(interval);running=false;
+    sessions++;localStorage.setItem('mindful_sessions',sessions);
+    document.getElementById('btn').textContent='Again';
+    document.getElementById('prompt').textContent='Well done. Take a moment to notice how you feel now.';
+    document.getElementById('sessions').textContent=sessions+' mindful moment'+(sessions!==1?'s':'')+' completed';
+  }
+  t--;
+}
+</script>
+<script>fillArt();</script>
+</body>
+</html>

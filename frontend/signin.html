@@ -1,257 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mirra AI — Sign In</title>
-  <meta name="description" content="Sign in or create an account for Mirra AI wellness companion.">
-  <link rel="stylesheet" href="styles/global.css">
-  <style>
-    .auth-center {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 40px 20px;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mirra AI: Sign In</title>
+<link rel="stylesheet" href="styles/global.css">
 
-    .auth-card {
-      width: 100%;
-      max-width: 420px;
-      padding: 44px 40px;
-      background: rgba(255,255,255,0.48);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border: 1.5px solid rgba(255,255,255,0.78);
-      border-radius: 28px;
-      box-shadow: 0 16px 48px rgba(180,120,160,0.18), 0 2px 0 rgba(255,255,255,0.5) inset;
-      position: relative;
-      overflow: hidden;
-    }
-
-    /* Decorative inner glow */
-    .auth-card::before {
-      content: '';
-      position: absolute;
-      top: -40px;
-      right: -40px;
-      width: 160px;
-      height: 160px;
-      background: radial-gradient(circle, rgba(249,168,212,0.35), transparent);
-      border-radius: 50%;
-      pointer-events: none;
-    }
-
-    /* ---- Forms ---- */
-    .form-panel {
-      transition: opacity 0.35s ease, transform 0.35s ease;
-    }
-
-    .form-panel.hidden {
-      display: none;
-      opacity: 0;
-      transform: translateY(10px);
-    }
-
-    .form-panel.visible {
-      display: block;
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .auth-icon {
-      font-size: 2.2rem;
-      text-align: center;
-      display: block;
-      margin-bottom: 8px;
-    }
-
-    .auth-card h2 {
-      text-align: center;
-      font-size: 1.55rem;
-      font-weight: 700;
-      color: var(--text-dark);
-      margin-bottom: 6px;
-    }
-
-    .auth-subtitle {
-      text-align: center;
-      font-size: 0.83rem;
-      color: var(--text-light);
-      margin-bottom: 28px;
-    }
-
-    /* ---- Form Fields ---- */
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      margin-bottom: 22px;
-    }
-
-    .field-wrap {
-      position: relative;
-    }
-
-    .field-wrap .field-icon {
-      position: absolute;
-      left: 16px;
-      top: 50%;
-      transform: translateY(-50%);
-      font-size: 16px;
-      pointer-events: none;
-    }
-
-    .field-wrap input {
-      width: 100%;
-      padding: 14px 16px 14px 44px;
-      border-radius: var(--radius-pill);
-      border: 1.5px solid rgba(255,255,255,0.7);
-      background: rgba(255,255,255,0.45);
-      font-family: var(--font);
-      font-size: 0.9rem;
-      color: var(--text-dark);
-      outline: none;
-      transition: box-shadow 0.3s ease, border-color 0.3s ease;
-    }
-
-    .field-wrap input::placeholder {
-      color: var(--text-light);
-    }
-
-    .field-wrap input:focus {
-      border-color: rgba(192,132,252,0.6);
-      box-shadow: 0 0 0 3px rgba(192,132,252,0.18);
-    }
-
-    /* ---- Submit Button ---- */
-    .auth-submit {
-      width: 100%;
-      padding: 15px;
-      border-radius: var(--radius-pill);
-      background: linear-gradient(135deg, #f9a8d4, #c084fc);
-      border: none;
-      color: #fff;
-      font-family: var(--font);
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 6px 20px rgba(192,132,252,0.38);
-      transition: all 0.25s ease;
-      letter-spacing: 0.3px;
-    }
-
-    .auth-submit:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 28px rgba(192,132,252,0.5);
-    }
-
-    /* ---- Toggle Text ---- */
-    .toggle-text {
-      text-align: center;
-      font-size: 0.83rem;
-      color: var(--text-light);
-      margin-top: 18px;
-    }
-
-    .toggle-link {
-      color: #c084fc;
-      font-weight: 600;
-      cursor: pointer;
-      border: none;
-      background: none;
-      font-family: var(--font);
-      font-size: inherit;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      transition: color 0.2s;
-    }
-
-    .toggle-link:hover {
-      color: #a855f7;
-    }
-
-    /* Forgot password */
-    .forgot-link {
-      text-align: right;
-      font-size: 0.78rem;
-      color: var(--text-light);
-      cursor: pointer;
-      margin-top: -8px;
-    }
-
-    .forgot-link:hover { color: #c084fc; }
-
-    /* ---- Divider ---- */
-    .divider {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 18px 0;
-    }
-
-    .divider::before, .divider::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: rgba(180,120,160,0.2);
-    }
-
-    .divider span {
-      font-size: 0.75rem;
-      color: var(--text-light);
-    }
-
-    /* ---- Social Buttons ---- */
-    .social-row {
-      display: flex;
-      gap: 10px;
-    }
-
-    .social-btn {
-      flex: 1;
-      padding: 11px;
-      border-radius: 14px;
-      border: 1.5px solid rgba(255,255,255,0.7);
-      background: rgba(255,255,255,0.4);
-      cursor: pointer;
-      font-family: var(--font);
-      font-size: 0.83rem;
-      color: var(--text-mid);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      transition: all 0.22s ease;
-    }
-
-    .social-btn:hover {
-      background: rgba(255,255,255,0.65);
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(180,120,160,0.15);
-    }
-
-    /* Fade animation */
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(14px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    .animate-in {
-      animation: fadeUp 0.38s cubic-bezier(0.34,1.2,0.64,1) both;
-    }
-  </style>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
-<body>
-  <div class="gradient-bg"></div>
-
-  <div class="page-wrapper">
-    <!-- Navbar -->
-    <nav class="navbar">
+<body data-page="signin" data-chart="27,48,.9" data-chart-sm="50,18,.6" data-quiet="52,8,98,92">
+<div class="gradient-bg"></div>
+<div class="page-wrapper">
+        <nav class="navbar">
       <a href="index.html" class="navbar-logo">
         <div class="logo-circle">🌸</div>
-        <div class="logo-text"><span>Mental</span> AI</div>
+        <div class="logo-text"><span>Mirra</span> AI</div>
       </a>
       <ul class="navbar-links">
         <li><a href="support.html">Support</a></li>
@@ -259,24 +21,23 @@
         <li><a href="about.html">About</a></li>
         <li><a href="signin.html" class="active">Sign In</a></li>
       </ul>
-      <div class="navbar-profile">👤</div>
+      <a class="navbar-profile" href="signin.html" aria-label="Sign in" data-g="person"></a>
     </nav>
 
-    <div class="auth-center">
+    <div class="auth-center"><div class="auth-art"><div class="tree-slot"></div></div>
       <div class="auth-card">
-        <!-- === SIGN IN FORM === -->
-        <div id="signinPanel" class="form-panel visible">
-          <span class="auth-icon">🌸</span>
+                <div id="signinPanel" class="form-panel visible">
+          
           <h2>Welcome Back</h2>
           <p class="auth-subtitle">Sign in to your safe space</p>
 
           <form id="signInForm" class="field-group">
             <div class="field-wrap">
-              <span class="field-icon">✉️</span>
+              <span class="field-icon" data-g="mail"></span>
               <input id="email" type="email" placeholder="Email address" autocomplete="email" required>
             </div>
             <div class="field-wrap">
-              <span class="field-icon">🔒</span>
+              <span class="field-icon" data-g="lock"></span>
               <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
             </div>
             <div class="forgot-link">Forgot password?</div>
@@ -287,7 +48,7 @@
           <div class="divider"><span>or continue with</span></div>
           <div class="social-row">
             <div id="g_id_onload"
-              data-client_id="482645097952-9ltr5vpaoh9e0totmj00qj19f5u87ltp.apps.googleusercontent.com"
+              data-client_id="892809143728-qr7s9vs642l137cspepi4s709gu67qbh.apps.googleusercontent.com"
               data-callback="handleGoogleSignIn"
               data-auto_prompt="false">
             </div>
@@ -306,28 +67,27 @@
           </p>
         </div>
 
-        <!-- === CREATE ACCOUNT FORM === -->
-        <div id="signupPanel" class="form-panel hidden">
-          <span class="auth-icon">✨</span>
+                <div id="signupPanel" class="form-panel hidden">
+          
           <h2>Create Account</h2>
           <p class="auth-subtitle">Start your wellness journey today</p>
 
           <form id="signupForm" class="field-group">
             <div class="field-group">
               <div class="field-wrap">
-                <span class="field-icon">👤</span>
+                <span class="field-icon" data-g="person"></span>
                 <input id="fullName" type="text" placeholder="Full name" autocomplete="name" required>
               </div>
               <div class="field-wrap">
-                <span class="field-icon">✉️</span>
+                <span class="field-icon" data-g="mail"></span>
                 <input id="signupEmail" type="email" placeholder="Email address" autocomplete="email" required>
               </div>
               <div class="field-wrap">
-                <span class="field-icon">🔒</span>
+                <span class="field-icon" data-g="lock"></span>
                 <input id="signupPassword" type="password" placeholder="Password" autocomplete="new-password" required>
               </div>
               <div class="field-wrap">
-                <span class="field-icon">🔐</span>
+                <span class="field-icon" data-g="lock"></span>
                 <input id="signupConfirm" type="password" placeholder="Confirm password" autocomplete="new-password" required>
               </div>
             </div>
@@ -343,13 +103,17 @@
       </div>
     </div>
   </div>
-
-  <script>
+<script src="theme/art.js"></script>
+<script src="theme/boxes.js"></script>
+<script src="theme/sky.js"></script>
+<script src="theme/ui.js"></script><script src="auth.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
     const BASE = (typeof API_BASE_URL !== 'undefined') ? API_BASE_URL : ((typeof AUTH_API !== 'undefined') ? AUTH_API : window.location.origin);
 
     async function handleGoogleSignIn(response) {
       try {
-        const res = await fetch('https://mirraai-ln7e.onrender.com/auth/google', {
+        const res = await fetch(`${BASE}/auth/google`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token: response.credential })
@@ -365,11 +129,11 @@
           localStorage.setItem('user_avatar', savedAvatar || result.picture || '');
           window.location.href = 'index.html';
         } else {
-          alert(result.detail || 'Google sign in failed');
+          note(result.detail || 'Google sign in failed');
         }
       } catch(e) {
         console.error('Google auth error', e);
-        alert('Network error during Google sign in');
+        note('Network error during Google sign in');
       }
     }
 
@@ -396,7 +160,7 @@
       const password = document.getElementById('password').value;
 
       try {
-        const response = await fetch('https://mirraai-ln7e.onrender.com/auth/signin', {
+        const response = await fetch(`${BASE}/auth/signin`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password })
@@ -405,14 +169,14 @@
         const result = await response.json();
 
         if (response.ok) {
-          console.log("✅ Login Success!", result);
+          console.log("Login Success!", result);
           localStorage.setItem('user_id', result.user_id);
           localStorage.setItem('user_name', result.full_name);
           localStorage.setItem('user_email', email);
           window.location.href = 'index.html';
         } else if (response.status === 401) {
           const nameCandidate = email.split('@')[0];
-          const signupResponse = await fetch('https://mirraai-ln7e.onrender.com/auth/signup', {
+          const signupResponse = await fetch(`${BASE}/auth/signup`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, password, full_name: nameCandidate })
@@ -420,13 +184,13 @@
 
           const signupResult = await signupResponse.json();
           if (signupResponse.ok) {
-            console.log('✅ Auto-created new account, retrying sign-in');
+            console.log('Auto-created new account, retrying sign-in');
             await onSignIn(event);
           } else {
-            alert('Login failed and auto-signup failed: ' + (signupResult.detail || 'Unknown error'));
+            note('Login failed and auto-signup failed: ' + (signupResult.detail || 'Unknown error'));
           }
         } else {
-          alert("Login Failed: " + result.detail);
+          note("Login Failed: " + result.detail);
         }
       } catch (error) {
         console.error("Fetch error:", error);
@@ -443,17 +207,17 @@
       const confirm = document.getElementById('signupConfirm').value;
 
       if (!fullName || !email || !password || !confirm) {
-        alert('Please fill in all fields');
+        note('Please fill in all fields');
         return;
       }
 
       if (password !== confirm) {
-        alert('Passwords do not match');
+        note('Passwords do not match');
         return;
       }
 
       try {
-        const response = await fetch('https://mirraai-ln7e.onrender.com/auth/signup', {
+        const response = await fetch(`${BASE}/auth/signup`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password, full_name: fullName })
@@ -462,18 +226,19 @@
         const result = await response.json();
 
         if (response.ok) {
-          alert('Account created! Please sign in.');
+          note('Account created! Please sign in.');
           switchForm('signin');
         } else {
-          alert('Sign up failed: ' + (result.detail || 'Unknown error'));
+          note('Sign up failed: ' + (result.detail || 'Unknown error'));
         }
       } catch (error) {
         console.error('Signup fetch error:', error);
-        alert('Network error during signup');
+        note('Network error during signup');
       }
     }
 
     document.getElementById('signupForm')?.addEventListener('submit', onSignUp);
   </script>
+<script>fillArt();</script>
 </body>
 </html>

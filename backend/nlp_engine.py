@@ -146,7 +146,7 @@ async def get_clinical_markers(text: str, history: Optional[List[Dict[str, Any]]
 
     try:
         response = client_ai.models.generate_content(
-            model="gemini-2.0-flash",
+            model="gemini-3.5-flash-lite",
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM_INSTRUCTION,
                 temperature=0.7,

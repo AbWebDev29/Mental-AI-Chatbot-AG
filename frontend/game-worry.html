@@ -1,14 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Worry Jar</title>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap"
-        rel="stylesheet">
-    <style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Worry Jar</title>
+<link rel="stylesheet" href="styles/global.css">
+<style>
         *,
         *::before,
         *::after {
@@ -17,25 +14,11 @@
             padding: 0;
         }
 
-        :root {
-            --bg: #fdf8f3;
-            --surface: #ffffff;
-            --border: rgba(0, 0, 0, 0.07);
-            --border2: rgba(0, 0, 0, 0.12);
-            --text: #1a1208;
-            --muted: #8a7a6a;
-            --soft: #c4a882;
-            --accent: #d4793a;
-            --accent-light: #f5e6d7;
-            --jar: #8fbcd4;
-            --jar-dark: #5a9abc;
-            --paper: #fffdf7;
-            --paper-line: rgba(0, 0, 0, 0.06);
-        }
+        :root {--bg:transparent;--surface:#fff8ea;--border:rgba(13,59,58,.16);--border2:rgba(13,59,58,.3);--text:#0d3b3a;--muted:#23413e;--soft:#3d5450;--accent:#b92d0c;--accent-light:#fff3c9;--paper:#fff8ea;--paper-line:rgba(13,59,58,.13);}
 
         body {
-            font-family: 'Inter', sans-serif;
-            background: var(--bg);
+            font-family: var(--font);
+            background: transparent;
             color: var(--text);
             min-height: 100vh;
             display: flex;
@@ -72,7 +55,7 @@
         }
 
         .header h1 {
-            font-family: 'Lora', serif;
+            font-family: var(--hand);
             font-size: clamp(2rem, 5vw, 2.8rem);
             font-weight: 400;
             color: var(--text);
@@ -88,7 +71,7 @@
         .header p {
             margin-top: 0.8rem;
             color: var(--muted);
-            font-weight: 300;
+            font-weight: 400;
             font-size: 0.9rem;
             line-height: 1.65;
             max-width: 360px;
@@ -164,10 +147,10 @@
 
         .paper label {
             display: block;
-            font-size: 0.72rem;
+            font-size: 14px;
             font-weight: 500;
-            letter-spacing: 0.09em;
-            text-transform: uppercase;
+            
+            
             color: var(--soft);
             margin-bottom: 10px;
             padding-left: 2px;
@@ -180,7 +163,7 @@
             border: none;
             outline: none;
             resize: none;
-            font-family: 'Lora', serif;
+            font-family: var(--hand);
             font-size: 1rem;
             color: var(--text);
             line-height: 28px;
@@ -205,8 +188,8 @@
             padding: 11px 16px;
             border-radius: 8px;
             border: 1px solid var(--border2);
-            font-family: 'Inter', sans-serif;
-            font-size: 0.85rem;
+            font-family: var(--font);
+            font-size: 15px;
             font-weight: 500;
             cursor: pointer;
             transition: all 0.2s;
@@ -222,12 +205,12 @@
 
         .btn.primary {
             background: var(--accent);
-            color: white;
+            color: #fff8ea;
             border-color: var(--accent);
         }
 
         .btn.primary:hover {
-            background: #c06828;
+            background: #b92d0c;
         }
 
         .btn:active {
@@ -283,10 +266,10 @@
         }
 
         .crumple-hint {
-            font-size: 0.8rem;
+            font-size: 14px;
             color: var(--muted);
             text-align: center;
-            font-weight: 300;
+            font-weight: 400;
         }
 
         @keyframes squeeze {
@@ -386,10 +369,10 @@
         }
 
         .jar-hint {
-            font-size: 0.8rem;
+            font-size: 14px;
             color: var(--muted);
             text-align: center;
-            font-weight: 300;
+            font-weight: 400;
         }
 
         .affirmation-card {
@@ -426,7 +409,7 @@
         }
 
         .affirmation-text {
-            font-family: 'Lora', serif;
+            font-family: var(--hand);
             font-size: 1.1rem;
             font-style: italic;
             color: var(--text);
@@ -435,9 +418,9 @@
         }
 
         .affirmation-label {
-            font-size: 0.72rem;
-            text-transform: uppercase;
-            letter-spacing: 0.09em;
+            font-size: 14px;
+            
+            
             color: var(--soft);
             font-weight: 500;
         }
@@ -454,19 +437,19 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            font-size: 0.8rem;
+            font-size: 14px;
             color: var(--muted);
-            font-weight: 300;
+            font-weight: 400;
         }
 
         .jar-fills {
             transition: all 0.5s;
         }
-    </style>
+    body{padding-top:76px;min-height:100vh;display:flex}body::before{display:none}.container{z-index:1}.header h1{font-size:clamp(38px,7vw,54px)}.header h1 span{font-style:normal;color:inherit}.header p,.jar-hint,.crumple-hint{font-size:16px}.paper{border-radius:8px 20px 10px 16px;box-shadow:0 0 44px rgba(13,107,102,.36)}.paper label{color:#0d3b3a;font:400 22px/1 var(--hand)}.paper textarea,.affirmation-text{color:#0d3b3a;font-family:var(--hand);font-size:22px;font-style:normal;border:0;background:none;box-shadow:none;padding:0;border-radius:0}.paper textarea::placeholder{color:#7b3a05;font-style:normal}.btn{min-height:48px;font-size:16px;color:#0d3b3a;border-radius:22px 18px 24px 16px}.btn:disabled{opacity:.55}.btn.primary{font-weight:600}.affirmation-card{background:linear-gradient(160deg,#fff,#e3efe9);border-radius:30px 24px 34px 22px}.affirmation-text{font-size:28px;line-height:1.25}.affirmation-label{color:#0d3b3a}.crumple-ball{width:120px;height:120px}.step-pip{width:10px;height:10px;background:#3d5450}.step-pip.done{background:#23413e}</style>
 </head>
-
-<body>
-    <div class="container">
+<body data-page="game-worry" data-chart="50,46,.42" data-chart-sm="50,40,.35" data-quiet="10,6,90,94" class="g-worry">
+<div class="gradient-bg"></div>
+<div class="container">
         <div class="header">
             <h1>Let it go into<br><span>the worry jar</span></h1>
             <p>Write your worry down, crumple it up, and toss it away. Then receive something kinder in return.</p>
@@ -483,7 +466,7 @@
                 <label>Your worry</label>
                 <textarea id="worryText" placeholder="What's weighing on your mind right now?" rows="5"></textarea>
                 <div class="paper-actions">
-                    <button class="btn primary" id="btnCrumple" onclick="toCrumple()" disabled>Crumple it up →</button>
+                    <button class="btn primary" id="btnCrumple" onclick="toCrumple()" disabled>Crumple it up</button>
                 </div>
             </div>
         </div>
@@ -491,12 +474,12 @@
             <div style="text-align:center">
                 <p style="font-size:0.85rem;color:var(--muted);font-weight:300;margin-bottom:1.25rem">Keep tapping until
                     it's fully crumpled</p>
-                <div class="crumple-ball" id="crumpleBall" onclick="squeeze()">
+                <div class="crumple-ball" id="crumpleBall" role="button" tabindex="0" onclick="squeeze()">
                     <svg class="crumple-lines" viewBox="0 0 80 80" id="crumpleSvg"
                         style="position:absolute;top:0;left:0;width:100%;height:100%">
                         <circle cx="40" cy="40" r="38" fill="none" stroke="rgba(0,0,0,0.06)" stroke-width="1" />
                     </svg>
-                    <span class="inner" id="crumpleEmoji">📄</span>
+                    <span class="inner" id="crumpleEmoji"></span>
                 </div>
             </div>
             <div class="crumple-progress">
@@ -509,7 +492,7 @@
                 <p style="font-size:0.85rem;color:var(--muted);font-weight:300;margin-bottom:1.25rem">Now toss it into
                     the jar</p>
             </div>
-            <div class="jar-wrap" onclick="throwInJar()">
+            <div class="jar-wrap" role="button" tabindex="0" onclick="throwInJar()">
                 <div class="paper-ball-fly" id="flyBall"></div>
                 <svg class="jar-svg" viewBox="0 0 160 200" xmlns="http://www.w3.org/2000/svg">
                     <defs>
@@ -517,28 +500,28 @@
                             <path d="M30 70 Q28 80 26 130 Q24 170 80 175 Q136 170 134 130 Q132 80 130 70 Z" />
                         </clipPath>
                     </defs>
-                    <path d="M30 70 Q28 80 26 130 Q24 170 80 175 Q136 170 134 130 Q132 80 130 70 Z" fill="#e8f4fd"
-                        stroke="#b8d8ed" stroke-width="1.5" />
+                    <path d="M30 70 Q28 80 26 130 Q24 170 80 175 Q136 170 134 130 Q132 80 130 70 Z" fill="#e3efe9"
+                        stroke="#2c7a70" stroke-width="1.5" />
                     <g clip-path="url(#jarClip)">
-                        <rect id="jarFill" x="20" y="175" width="120" height="0" fill="#b8d8ed" opacity="0.5"
+                        <rect id="jarFill" x="20" y="175" width="120" height="0" fill="#2c7a70" opacity="0.5"
                             style="transition:all 0.8s cubic-bezier(0.16,1,0.3,1)" />
                         <rect id="jarFillShimmer" x="20" y="175" width="120" height="0" fill="rgba(255,255,255,0.3)"
                             style="transition:all 0.8s cubic-bezier(0.16,1,0.3,1)" />
                     </g>
                     <g id="paperPieces" opacity="0.7"></g>
-                    <path d="M50 50 Q48 60 45 70 L115 70 Q112 60 110 50 Z" fill="#e8f4fd" stroke="#b8d8ed"
+                    <path d="M50 50 Q48 60 45 70 L115 70 Q112 60 110 50 Z" fill="#e3efe9" stroke="#2c7a70"
                         stroke-width="1.5" />
-                    <rect x="44" y="38" width="72" height="16" rx="4" fill="#c8e0f0" stroke="#a8ccdf"
+                    <rect x="44" y="38" width="72" height="16" rx="4" fill="#2c7a70" stroke="#3d5450"
                         stroke-width="1" />
-                    <rect x="60" y="34" width="40" height="8" rx="3" fill="#c8e0f0" stroke="#a8ccdf" stroke-width="1" />
+                    <rect x="60" y="34" width="40" height="8" rx="3" fill="#2c7a70" stroke="#3d5450" stroke-width="1" />
                     <path d="M40 90 Q42 120 44 150" stroke="rgba(255,255,255,0.5)" stroke-width="3" fill="none"
                         stroke-linecap="round" />
                     <rect x="45" y="115" width="70" height="28" rx="3" fill="rgba(255,255,255,0.6)"
                         stroke="rgba(180,210,235,0.5)" stroke-width="0.5" />
-                    <text x="80" y="130" text-anchor="middle" font-family="'Lora',serif" font-size="8" fill="#7aabcc"
+                    <text x="80" y="130" text-anchor="middle" style="font-family:var(--hand)" font-size="13" fill="#0d3b3a"
                         font-style="italic">worry jar</text>
                     <text x="80" y="140" text-anchor="middle" font-family="'Inter',sans-serif" font-size="6.5"
-                        fill="#9bbfd6" font-weight="300" letter-spacing="0.05em">SAFE INSIDE</text>
+                        fill="#0d3b3a" font-weight="300" letter-spacing="0.05em"></text>
                 </svg>
             </div>
             <div class="jar-hint">Tap the jar to release it</div>
@@ -549,14 +532,18 @@
             <div class="affirmation-label">a little something for you</div>
             <div class="after-actions">
                 <button class="btn" onclick="newWorry()" style="flex:0 0 auto">Write another</button>
-                <button class="btn primary" onclick="newWorry()" style="flex:0 0 auto">✓ Done for now</button>
+                <button class="btn primary" onclick="newWorry()" style="flex:0 0 auto">Done for now</button>
             </div>
         </div>
         <div class="count-display" id="countDisplay" style="display:none">
-            <span>🫙</span><span id="countText"></span>
+            <span></span><span id="countText"></span>
         </div>
     </div>
-    <script>
+<script src="theme/art.js"></script>
+<script src="theme/boxes.js"></script>
+<script src="theme/sky.js"></script>
+<script src="theme/ui.js"></script>
+<script>
         const affirmations = [{ icon: '🌱', text: 'You are not your worries. They are clouds passing through a vast, clear sky.' }, { icon: '💧', text: 'It takes courage to name what hurts. You just did something brave.' }, { icon: '🕊️', text: "You don't have to solve everything today. Rest is also a form of progress." }, { icon: '✨', text: "Your worth isn't measured by how much you carry. You matter, just as you are." }, { icon: '🌊', text: "Like water, you find a way. This feeling won't last forever." }, { icon: '🌸', text: 'Being gentle with yourself is not weakness. It\'s wisdom.' }, { icon: '☀️', text: 'Even in uncertain moments, you are safe right now, in this breath, in this moment.' }, { icon: '🫶', text: "You don't have to be okay all the time. What you feel is valid." }, { icon: '🌿', text: "Worries feel smaller when we look at them. You've already made this one smaller." }, { icon: '🌙', text: "Every difficult day has led you here. And here, you are still standing." }];
         let worryCount = 0, crumpleCount = 0; const maxCrumples = 7;
         const crumpleTexts = ['Keep going...', 'Almost...', 'Just a little more...', 'Nearly there...', 'One more...', 'So close!', 'Release it!', 'Done!'];
@@ -567,8 +554,8 @@
         function toCrumple() { document.getElementById('stepWrite').style.display = 'none'; document.getElementById('stepCrumple').classList.add('show'); crumpleCount = 0; updateCrumpleBall(); setStep(1); }
         function updateCrumpleBall() {
             const pct = (crumpleCount / maxCrumples) * 100; document.getElementById('crumpleFill').style.width = pct + '%';
-            const emojis = ['📄', '📃', '📄', '🗒️', '📝', '📝', '📋', '🗞️']; document.getElementById('crumpleEmoji').textContent = emojis[Math.min(crumpleCount, emojis.length - 1)];
-            if (crumpleCount >= maxCrumples) { document.getElementById('crumpleHint').textContent = 'Fully crumpled! Now toss it in →'; document.getElementById('crumpleBall').style.background = 'var(--accent-light)'; setTimeout(() => toJar(), 600); }
+            const emojis = ['', '📃', '', '🗒️', '📝', '📝', '📋', '🗞️']; document.getElementById('crumpleEmoji').textContent = emojis[Math.min(crumpleCount, emojis.length - 1)];
+            if (crumpleCount >= maxCrumples) { document.getElementById('crumpleHint').textContent = 'Fully crumpled! Now toss it in'; document.getElementById('crumpleBall').style.background = 'var(--accent-light)'; setTimeout(() => toJar(), 600); }
             else { document.getElementById('crumpleHint').textContent = crumpleTexts[crumpleCount] || 'Keep going...'; }
             if (crumpleCount > 0 && crumpleCount < maxCrumples) { const svg = document.getElementById('crumpleSvg'), line = document.createElementNS('http://www.w3.org/2000/svg', 'line'); const ang = Math.random() * Math.PI * 2, r1 = 5 + Math.random() * 30, r2 = 5 + Math.random() * 30; line.setAttribute('x1', 40 + Math.cos(ang) * r1); line.setAttribute('y1', 40 + Math.sin(ang) * r1); line.setAttribute('x2', 40 + Math.cos(ang + 1.2) * r2); line.setAttribute('y2', 40 + Math.sin(ang + 1.2) * r2); line.setAttribute('stroke', 'rgba(0,0,0,0.1)'); line.setAttribute('stroke-width', '1'); svg.appendChild(line); }
         }
@@ -595,11 +582,11 @@
         function newWorry() {
             document.getElementById('stepAffirm').classList.remove('show'); document.getElementById('stepWrite').style.display = '';
             document.getElementById('worryText').value = ''; document.getElementById('btnCrumple').disabled = true; crumpleCount = 0;
-            document.getElementById('crumpleFill').style.width = '0%'; document.getElementById('crumpleEmoji').textContent = '📄'; document.getElementById('crumpleBall').style.background = '';
+            document.getElementById('crumpleFill').style.width = '0%'; document.getElementById('crumpleEmoji').textContent = ''; document.getElementById('crumpleBall').style.background = '';
             const svg = document.getElementById('crumpleSvg'); while (svg.children.length > 1) svg.removeChild(svg.lastChild);
             setStep(0); setTimeout(() => document.getElementById('worryText').focus(), 300);
         }
     </script>
+<script>fillArt();</script>
 </body>
-
 </html>

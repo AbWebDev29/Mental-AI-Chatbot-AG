@@ -1,14 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Doodle Garden</title>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&family=DM+Sans:wght@200;300;400&display=swap"
-        rel="stylesheet">
-    <style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doodle Garden</title>
+<link rel="stylesheet" href="styles/global.css">
+<style>
         *,
         *::before,
         *::after {
@@ -17,25 +14,13 @@
             padding: 0;
         }
 
-        :root {
-            --bg: #fdf6ec;
-            --panel: #fff8f0;
-            --border: #e8d9c4;
-            --text: #3d2e1e;
-            --text-soft: #8a7060;
-            --text-dim: #bfac98;
-            --accent: #6b9e5e;
-            --accent2: #c9844a;
-            --accent3: #7a9fc2;
-            --sky1: #e8f4f0;
-            --sky2: #f5ede0;
-        }
+        :root {--bg:#fff8ea;--panel:#fff8ea;--border:rgba(13,59,58,.28);--text:#0d3b3a;--text-soft:#23413e;--text-dim:#3d5450;--accent:#b92d0c;--accent2:#b92d0c;}
 
         html,
         body {
             height: 100%;
             background: var(--bg);
-            font-family: 'DM Sans', sans-serif;
+            font-family: var(--font);
             color: var(--text);
             overflow: hidden;
             user-select: none;
@@ -59,7 +44,7 @@
         }
 
         .logo {
-            font-family: 'Playfair Display', serif;
+            font-family: var(--hand);
             font-size: 1.1rem;
             color: var(--text);
             white-space: nowrap;
@@ -112,9 +97,9 @@
         }
 
         .section-label {
-            font-size: 0.6rem;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
+            font-size: 14px;
+            
+            
             color: var(--text-dim);
             white-space: nowrap;
             min-width: 36px;
@@ -137,13 +122,13 @@
 
         .stamp-btn:hover {
             border-color: var(--accent);
-            background: #f0f7ee;
+            background: rgba(238,74,36,.14);
         }
 
         .stamp-btn.active {
             border-color: var(--accent);
-            background: #e6f2e3;
-            box-shadow: 0 0 0 3px rgba(107, 158, 94, 0.15);
+            background: rgba(238,74,36,.2);
+            box-shadow: 0 0 0 3px rgba(238,74,36, 0.15);
         }
 
         .swatch {
@@ -181,10 +166,10 @@
             border: 1.5px solid var(--border);
             background: transparent;
             color: var(--text-soft);
-            font-family: 'DM Sans', sans-serif;
-            font-size: 0.7rem;
+            font-family: var(--font);
+            font-size: 14px;
             font-weight: 400;
-            letter-spacing: 0.08em;
+            
             cursor: pointer;
             transition: all 0.2s;
             white-space: nowrap;
@@ -217,9 +202,9 @@
             border: 1.5px solid var(--border);
             background: transparent;
             color: var(--text-soft);
-            font-size: 0.7rem;
+            font-size: 14px;
             font-weight: 400;
-            letter-spacing: 0.06em;
+            
             cursor: pointer;
             transition: all 0.15s;
             white-space: nowrap;
@@ -253,8 +238,8 @@
             transform: translateX(-50%) translateY(10px);
             background: var(--text);
             color: #fff;
-            font-size: 0.75rem;
-            letter-spacing: 0.1em;
+            font-size: 14px;
+            
             padding: 8px 20px;
             border-radius: 20px;
             opacity: 0;
@@ -279,19 +264,19 @@
             transition: width 0.1s, height 0.1s;
             display: none;
         }
-    </style>
+    .tool-row{flex-wrap:wrap}.app{position:relative;z-index:1;height:100dvh}body{display:block}.topbar{padding-left:176px;min-height:72px}.logo{font-size:28px}.logo span{font-style:normal;color:inherit}.action-btn,.mode-btn{width:auto;min-height:44px;font-size:15px;margin:0!important;display:inline-block;border-radius:18px}.action-btn.save-btn{box-shadow:none;background:none;color:#b92d0c}.section-label{font-size:14px;margin:0}.stamp-btn{width:44px;height:44px;background:transparent}.swatch{width:32px;height:32px}.toast{background:#0d3b3a;color:#fff8ea;padding:10px 20px;border-radius:18px}@media(max-width:640px){.toast{top:92px;bottom:auto}}@media(max-width:640px){.topbar{justify-content:flex-end}.logo{display:none}}</style>
 </head>
-
-<body>
-    <div class="cursor-dot" id="cursorDot"></div>
+<body data-page="game-doodle" data-chart="50,46,.42" data-chart-sm="50,40,.35" data-quiet="10,6,90,94" class="g-doodle">
+<div class="gradient-bg"></div>
+<div class="cursor-dot" id="cursorDot"></div>
     <div class="toast" id="toast"></div>
     <div class="app">
         <div class="topbar">
             <div class="logo">doodle <span>garden</span></div>
             <div style="display:flex;gap:6px;align-items:center;">
-                <button class="action-btn" onclick="undo()">↩ undo</button>
-                <button class="action-btn danger" onclick="clearCanvas()">✕ clear</button>
-                <button class="action-btn save-btn" onclick="saveImage()">↓ save</button>
+                <button class="action-btn" onclick="undo()">undo</button>
+                <button class="action-btn danger" onclick="clearCanvas()">clear</button>
+                <button class="action-btn save-btn" onclick="saveImage()">save</button>
             </div>
         </div>
         <div class="canvas-wrap"><canvas id="canvas"></canvas></div>
@@ -318,7 +303,7 @@
             </div>
             <div class="tool-row" style="margin-top:8px;">
                 <span class="section-label">color</span>
-                <div class="swatch active" style="background:#6b9e5e;" onclick="selectColor('#6b9e5e',this)"></div>
+                <div class="swatch active" style="background:#3f9b8b;" onclick="selectColor('#3f9b8b',this)"></div>
                 <div class="swatch" style="background:#c9844a;" onclick="selectColor('#c9844a',this)"></div>
                 <div class="swatch" style="background:#d4697a;" onclick="selectColor('#d4697a',this)"></div>
                 <div class="swatch" style="background:#7a9fc2;" onclick="selectColor('#7a9fc2',this)"></div>
@@ -338,11 +323,15 @@
             </div>
         </div>
     </div>
-    <script>
+<script src="theme/art.js"></script>
+<script src="theme/boxes.js"></script>
+<script src="theme/sky.js"></script>
+<script src="theme/ui.js"></script>
+<script>
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
         const wrap = canvas.parentElement;
-        let mode = 'stamp', currentStamp = '🌸', currentColor = '#6b9e5e', brushSize = 8, drawing = false, lastX = 0, lastY = 0, history = [], maxHistory = 25;
+        let mode = 'stamp', currentStamp = '🌸', currentColor = '#3f9b8b', brushSize = 8, drawing = false, lastX = 0, lastY = 0, history = [], maxHistory = 25;
         function resize() { canvas.width = wrap.clientWidth; canvas.height = wrap.clientHeight; drawBackground(); }
         function drawBackground() {
             const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
@@ -357,7 +346,7 @@
         function drawCloud(x, y, opacity) { ctx.save(); ctx.globalAlpha = opacity * 0.4; ctx.fillStyle = '#fff';[[0, 0, 28], [24, 4, 22], [-22, 5, 20], [44, 8, 18], [-40, 8, 16]].forEach(([dx, dy, r]) => { ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2); ctx.fill(); }); ctx.restore(); }
         function saveHistory() { history.push(canvas.toDataURL()); if (history.length > maxHistory) history.shift(); }
         function undo() { if (!history.length) { showToast('nothing to undo'); return; } const img = new Image(); img.onload = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0); }; img.src = history.pop(); }
-        function clearCanvas() { saveHistory(); drawBackground(); showToast('garden cleared ✨'); }
+        function clearCanvas() { saveHistory(); drawBackground(); showToast('garden cleared '); }
         function saveImage() { const l = document.createElement('a'); l.download = 'my-doodle-garden.png'; l.href = canvas.toDataURL('image/png'); l.click(); showToast('garden saved! 🌸'); }
         function setMode(m) { mode = m; document.getElementById('modeStamp').classList.toggle('active', m === 'stamp'); document.getElementById('modeDraw').classList.toggle('active', m === 'draw'); document.getElementById('modeErase').classList.toggle('active', m === 'erase'); canvas.style.cursor = m === 'erase' ? 'cell' : m === 'draw' ? 'crosshair' : 'default'; }
         function selectStamp(el) { document.querySelectorAll('.stamp-btn').forEach(b => b.classList.remove('active')); el.classList.add('active'); currentStamp = el.dataset.stamp; setMode('stamp'); }
@@ -380,8 +369,8 @@
         function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.remove('show'), 2000); }
         window.addEventListener('resize', () => { const snap = canvas.toDataURL(); canvas.width = wrap.clientWidth; canvas.height = wrap.clientHeight; drawBackground(); const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0); img.src = snap; });
         canvas.width = wrap.clientWidth; canvas.height = wrap.clientHeight; drawBackground();
-        setTimeout(() => showToast('tap a stamp then tap the garden to plant 🌱'), 800);
+        setTimeout(() => showToast('tap a stamp then tap the garden to plant '), 800);
     </script>
+<script>fillArt();</script>
 </body>
-
 </html>

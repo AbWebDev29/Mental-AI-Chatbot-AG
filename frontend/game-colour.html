@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Colour Breathing</title>
+<link rel="stylesheet" href="styles/global.css">
+<link rel="stylesheet" href="styles/games.css">
+</head>
+<body data-page="game-colour" data-chart="50,46,.42" data-chart-sm="50,40,.35" data-quiet="10,6,90,94" class="g-colour">
+<div class="gradient-bg"></div>
+<div class="container">
+  <h1>Colour Breathing</h1>
+  <p>Pick a colour and breathe with the orb. Each colour has a different energy.</p>
+  <div class="colours">
+    <div class="col-btn active" style="background:#ee4a24" onclick="setCol('#ee4a24','rgba(238,74,36,0.15)','#0a2018')"></div>
+    <div class="col-btn" style="background:#0d6b66" onclick="setCol('#0d6b66','rgba(13,107,102,0.15)','#0a1828')"></div>
+    <div class="col-btn" style="background:#5a57a6" onclick="setCol('#5a57a6','rgba(90,87,166,0.15)','#180a28')"></div>
+    <div class="col-btn" style="background:#dd8a2c" onclick="setCol('#dd8a2c','rgba(221,138,44,0.15)','#280a18')"></div>
+    <div class="col-btn" style="background:#5e8a3a" onclick="setCol('#5e8a3a','rgba(94,138,58,0.15)','#281a0a')"></div>
+  </div>
+  <div class="orb" id="orb" style="background:rgba(238,74,36,0.15);color:#ee4a24">Ready</div>
+  <div class="phase" id="phase">Tap to begin</div>
+  <div class="count" id="count" style="opacity:0">4</div>
+  <button class="btn" id="btn" onclick="toggle()">Start</button>
+  <div class="cycles" id="cycles"></div>
+</div>
+<script src="theme/art.js"></script>
+<script src="theme/boxes.js"></script>
+<script src="theme/sky.js"></script>
+<script src="theme/ui.js"></script>
+<script>
+const phases = [
+  {name:'Breathe In ',dur:4,scale:'scale(1.4)',opacity:1},
+  {name:'Hold ',dur:4,scale:'scale(1.4)',opacity:0.8},
+  {name:'Breathe Out ',dur:4,scale:'scale(0.85)',opacity:0.5},
+  {name:'Hold ',dur:2,scale:'scale(0.85)',opacity:0.4},
+];
+let running=false,phase=0,count=0,interval,cycles=0,color='#ee4a24';
+function setCol(c,bg,bgBody) {
+  color=c;
+  document.getElementById('orb').style.background=bg;
+  document.getElementById('orb').style.color=c;
+  document.getElementById('orb').style.boxShadow='0 0 60px '+c;
+  document.querySelectorAll('.col-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+function toggle(){
+  if(!running){running=true;document.getElementById('btn').textContent='Stop';nextPhase();}
+  else{running=false;clearInterval(interval);document.getElementById('btn').textContent='Start';document.getElementById('phase').textContent='Tap to begin';document.getElementById('count').style.opacity=0;document.getElementById('orb').textContent='Ready';document.getElementById('orb').style.transform='';}
+}
+function nextPhase(){
+  if(!running)return;
+  const p=phases[phase];
+  count=p.dur;
+  document.getElementById('phase').textContent=p.name;
+  document.getElementById('count').style.opacity=1;
+  document.getElementById('count').textContent=count;
+  document.getElementById('orb').style.transform=p.scale;
+  document.getElementById('orb').style.opacity=p.opacity;
+  document.getElementById('orb').textContent=p.name.split(' ')[0];
+  clearInterval(interval);
+  interval=setInterval(()=>{
+    count--;
+    document.getElementById('count').textContent=count;
+    if(count<=0){
+      clearInterval(interval);
+      phase=(phase+1)%phases.length;
+      if(phase===0){cycles++;document.getElementById('cycles').textContent=cycles+' cycle'+(cycles!==1?'s':'')+' complete';}
+      nextPhase();
+    }
+  },1000);
+}
+</script>
+<script>fillArt();</script>
+</body>
+</html>
