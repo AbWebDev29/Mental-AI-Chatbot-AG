@@ -1,404 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mirra AI — About</title>
-  <meta name="description" content="Learn about Mirra AI — your calming mental wellness companion powered by empathy and AI.">
-  <link rel="stylesheet" href="styles/global.css">
-  <style>
-    .about-page {
-      flex: 1;
-      padding: 60px 40px 80px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 64px;
-      max-width: 900px;
-      margin: 0 auto;
-      width: 100%;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mirra AI: About</title>
+<link rel="stylesheet" href="styles/global.css">
 
-    .about-hero {
-      display: flex;
-      align-items: center;
-      gap: 52px;
-      width: 100%;
-    }
-
-    .about-angel {
-      flex-shrink: 0;
-      width: 200px;
-      animation: float 4.5s ease-in-out infinite;
-      filter: drop-shadow(0 16px 36px rgba(249,168,212,0.35));
-    }
-
-    @keyframes float {
-      0%, 100% { transform: translateY(0); }
-      50%       { transform: translateY(-16px); }
-    }
-
-    .about-hero-text h1 {
-      font-size: 2.4rem;
-      font-weight: 700;
-      line-height: 1.2;
-      color: var(--text-dark);
-      margin-bottom: 16px;
-    }
-
-    .about-hero-text h1 span {
-      background: linear-gradient(135deg, #d97fa0, #a78bfa);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .about-hero-text p {
-      font-size: 1.05rem;
-      line-height: 1.75;
-      color: var(--text-mid);
-      margin-bottom: 24px;
-    }
-
-    .about-section {
-      width: 100%;
-      padding: 36px 40px;
-      background: rgba(255,255,255,0.42);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1.5px solid rgba(255,255,255,0.78);
-      border-radius: 24px;
-      box-shadow: 0 8px 32px rgba(180,120,160,0.13);
-    }
-
-    .about-section h2 {
-      font-size: 1.3rem;
-      font-weight: 700;
-      color: var(--text-dark);
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .about-section h2 .section-emoji {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, rgba(249,168,212,0.4), rgba(192,132,252,0.3));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-      flex-shrink: 0;
-    }
-
-    .about-section p {
-      font-size: 0.95rem;
-      line-height: 1.85;
-      color: var(--text-mid);
-    }
-
-    /* Story section */
-    .story-quote {
-      font-size: 1.05rem;
-      font-style: italic;
-      color: var(--text-dark);
-      border-left: 3px solid;
-      border-image: linear-gradient(135deg, #f9a8d4, #c084fc) 1;
-      padding-left: 18px;
-      margin: 16px 0;
-      line-height: 1.8;
-    }
-
-    /* How it works steps */
-    .steps {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      margin-top: 8px;
-    }
-
-    .step {
-      display: flex;
-      align-items: flex-start;
-      gap: 16px;
-    }
-
-    .step-num {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #f9a8d4, #c084fc);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: white;
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-
-    .step-content h4 {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--text-dark);
-      margin-bottom: 4px;
-    }
-
-    .step-content p {
-      font-size: 0.85rem;
-      color: var(--text-mid);
-      line-height: 1.65;
-    }
-
-    /* Features Grid */
-    .features-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      width: 100%;
-    }
-
-    .feature-card {
-      padding: 28px;
-      background: rgba(255,255,255,0.42);
-      backdrop-filter: blur(18px);
-      border: 1.5px solid rgba(255,255,255,0.78);
-      border-radius: 20px;
-      box-shadow: 0 4px 20px rgba(180,120,160,0.1);
-      transition: transform 0.22s ease, box-shadow 0.22s ease;
-    }
-
-    .feature-card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 10px 30px rgba(180,120,160,0.2);
-    }
-
-    .feature-card .feat-icon {
-      font-size: 2rem;
-      margin-bottom: 12px;
-      display: block;
-    }
-
-    .feature-card h3 {
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--text-dark);
-      margin-bottom: 8px;
-    }
-
-    .feature-card p {
-      font-size: 0.85rem;
-      line-height: 1.65;
-      color: var(--text-mid);
-    }
-
-    /* Stats */
-    .stats-row {
-      display: flex;
-      gap: 0;
-      width: 100%;
-      background: rgba(255,255,255,0.42);
-      backdrop-filter: blur(18px);
-      border: 1.5px solid rgba(255,255,255,0.78);
-      border-radius: 24px;
-      overflow: hidden;
-      box-shadow: 0 8px 32px rgba(180,120,160,0.13);
-    }
-
-    .stat-item {
-      flex: 1;
-      padding: 32px 20px;
-      text-align: center;
-      border-right: 1px solid rgba(255,255,255,0.5);
-    }
-
-    .stat-item:last-child { border-right: none; }
-
-    .stat-number {
-      font-size: 2.2rem;
-      font-weight: 700;
-      background: linear-gradient(135deg, #d97fa0, #a78bfa);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      display: block;
-      margin-bottom: 6px;
-    }
-
-    .stat-label {
-      font-size: 0.82rem;
-      color: var(--text-light);
-    }
-
-    /* Team section */
-    .team-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px;
-      width: 100%;
-    }
-
-    .team-card {
-      background: rgba(255,255,255,0.42);
-      backdrop-filter: blur(20px);
-      border: 1.5px solid rgba(255,255,255,0.78);
-      border-radius: 24px;
-      padding: 32px 28px;
-      box-shadow: 0 8px 32px rgba(180,120,160,0.13);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 14px;
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    .team-card:hover {
-      transform: translateY(-6px);
-      box-shadow: 0 16px 48px rgba(180,120,160,0.22);
-    }
-
-    .team-photo {
-      width: 100px;
-      height: 100px;
-      border-radius: 50%;
-      object-fit: cover;
-      object-position: center -20px;
-      border: 3px solid rgba(255,255,255,0.8);
-      box-shadow: 0 6px 20px rgba(180,120,160,0.25);
-    }
-
-    .team-name {
-      font-size: 1.1rem;
-      font-weight: 700;
-      color: var(--text-dark);
-    }
-
-    .team-role {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: #c084fc;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-    }
-
-    .team-bio {
-      font-size: 0.85rem;
-      line-height: 1.65;
-      color: var(--text-mid);
-    }
-
-    .team-links {
-      display: flex;
-      gap: 10px;
-      margin-top: 4px;
-    }
-
-    .team-link {
-      padding: 6px 16px;
-      border-radius: 999px;
-      background: rgba(192,132,252,0.12);
-      border: 1px solid rgba(192,132,252,0.3);
-      color: #9b59d4;
-      font-size: 0.78rem;
-      font-weight: 600;
-      text-decoration: none;
-      transition: all 0.2s ease;
-    }
-
-    .team-link:hover {
-      background: rgba(192,132,252,0.22);
-      transform: translateY(-1px);
-    }
-
-    /* Section label */
-    .section-label {
-      width: 100%;
-      text-align: center;
-    }
-
-    .section-label h2 {
-      font-size: 1.6rem;
-      font-weight: 700;
-      color: var(--text-dark);
-      margin-bottom: 6px;
-    }
-
-    .section-label p {
-      font-size: 0.9rem;
-      color: var(--text-light);
-    }
-
-    /* CTA */
-    .about-cta {
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .about-cta h2 {
-      font-size: 1.8rem;
-      font-weight: 700;
-      color: var(--text-dark);
-    }
-
-    .about-cta p {
-      font-size: 0.95rem;
-      color: var(--text-light);
-      max-width: 460px;
-      line-height: 1.7;
-    }
-
-    /* Dark mode team card */
-    [data-theme="dark"] .team-card {
-      background: rgba(4,14,22,0.72) !important;
-      border-color: rgba(0,200,140,0.15) !important;
-    }
-
-    [data-theme="dark"] .team-name { color: #e0f8f0 !important; }
-    [data-theme="dark"] .team-bio { color: #7ab8a8 !important; }
-    [data-theme="dark"] .team-link {
-      background: rgba(0,200,140,0.1) !important;
-      border-color: rgba(0,200,140,0.25) !important;
-      color: #00ffaa !important;
-    }
-
-    [data-theme="dark"] .story-quote {
-      color: #c0e8d8 !important;
-      border-image: linear-gradient(135deg, #00ffaa, #00aaff) 1 !important;
-    }
-
-    [data-theme="dark"] .step-num {
-      background: linear-gradient(135deg, #00ffaa, #00aaff) !important;
-      color: #050c18 !important;
-    }
-
-    [data-theme="dark"] .step-content h4 { color: #c0e8d8 !important; }
-    [data-theme="dark"] .step-content p { color: #7ab8a8 !important; }
-
-    @media (max-width: 768px) {
-      .about-page { padding: 40px 20px 60px; gap: 40px; }
-      .about-hero { flex-direction: column; align-items: center; text-align: center; gap: 28px; }
-      .about-angel { width: 150px; }
-      .about-hero-text h1 { font-size: 1.8rem; }
-      .features-grid { grid-template-columns: 1fr; }
-      .team-grid { grid-template-columns: 1fr; }
-      .stats-row { flex-direction: column; }
-      .stat-item { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.5); }
-      .stat-item:last-child { border-bottom: none; }
-      .about-section { padding: 24px 22px; }
-    }
-  </style>
 </head>
-<body>
-  <div class="gradient-bg"></div>
-  <div class="page-wrapper">
+<body data-page="about" data-chart="24,36,.8" data-chart-sm="50,24,.5" data-quiet="44,8,100,96">
+<div class="gradient-bg"></div>
+<div class="page-wrapper">
     <nav class="navbar">
       <a href="index.html" class="navbar-logo">
-        <div class="logo-circle">🌸</div>
+        <div class="logo-circle"></div>
         <div class="logo-text"><span>Mirra</span> AI</div>
       </a>
       <ul class="navbar-links">
@@ -407,24 +21,22 @@
         <li><a href="about.html" class="active">About</a></li>
         <li><a href="signin.html">Sign In</a></li>
       </ul>
-      <div class="navbar-profile">👤</div>
+      <button class="navbar-profile" aria-label="Your account"></button>
     </nav>
 
     <main class="about-page">
 
-      <!-- Hero -->
-      <div class="about-hero">
-        <img class="about-angel" src="assets/angel.svg" alt="Mirra AI angel companion" />
+            <div class="about-hero">
+        <div class="about-angel"><div class="tree-slot"></div></div>
         <div class="about-hero-text">
           <h1>Your <span>Mental Wellness</span> Companion</h1>
           <p>Mirra AI is a safe, empathetic space where you can express your feelings without judgment. Always here — ready to listen, remember, and gently support you through whatever you're going through.</p>
-          <a href="chat.html"><button class="btn-primary">Start Talking 🌸</button></a>
+          <button class="btn-primary" onclick="location.href='chat.html'">Start Talking</button>
         </div>
       </div>
 
-      <!-- Our Story -->
-      <div class="about-section">
-        <h2><span class="section-emoji">✍️</span> Why We Built This</h2>
+            <div class="about-section">
+        <h2>Why We Built This</h2>
         <div class="story-quote">
           "Most of us can't afford therapy. So we end up talking to ChatGPT at 2am — because it's the only thing that's always there."
         </div>
@@ -437,13 +49,12 @@
         </p>
         <br>
         <p>
-          So we built Mirra. Not as a replacement for therapy — but as the 3am friend who always picks up. One that actually understands mental health, remembers your journey, and meets you where you are. Because everyone deserves support, not just people who can afford it. 💜
+          So we built Mirra. Not as a replacement for therapy — but as the 3am friend who always picks up. One that actually understands mental health, remembers your journey, and meets you where you are. Because everyone deserves support, not just people who can afford it. 
         </p>
       </div>
 
-      <!-- Mission -->
-      <div class="about-section">
-        <h2><span class="section-emoji">💜</span> Our Mission</h2>
+            <div class="about-section bare">
+        <h2>Our Mission</h2>
         <p>
           Mental health support should be accessible to everyone — any time, any day, without a price tag or a waitlist.
           Mirra AI was built with one purpose: to be a compassionate, non-judgmental presence in your life.
@@ -452,9 +63,8 @@
         </p>
       </div>
 
-      <!-- How It Works -->
-      <div class="about-section">
-        <h2><span class="section-emoji">✨</span> How It Works</h2>
+            <div class="about-section bare">
+        <h2>How It Works</h2>
         <div class="steps">
           <div class="step">
             <div class="step-num">1</div>
@@ -480,32 +90,30 @@
         </div>
       </div>
 
-      <!-- Features -->
-      <div class="features-grid">
+            <div class="features-grid">
         <div class="feature-card">
-          <span class="feat-icon">🌸</span>
+          <span class="feat-icon" data-g="chat"></span>
           <h3>Empathetic Conversations</h3>
           <p>Trained to respond with warmth and care — never robotic, never cold. Like talking to a friend who actually gets it.</p>
         </div>
         <div class="feature-card">
-          <span class="feat-icon">🧠</span>
+          <span class="feat-icon" data-g="memory"></span>
           <h3>Remembers Your Journey</h3>
           <p>Mirra learns your patterns over time and greets you like an old friend — "Last time you were feeling overwhelmed. How are things now?"</p>
         </div>
         <div class="feature-card">
-          <span class="feat-icon">🔒</span>
+          <span class="feat-icon" data-g="lock"></span>
           <h3>100% Private</h3>
           <p>Your conversations are completely yours. We never share or sell your emotional data. What you say here, stays here.</p>
         </div>
         <div class="feature-card">
-          <span class="feat-icon">🆘</span>
+          <span class="feat-icon" data-g="crisis"></span>
           <h3>Crisis Support</h3>
           <p>When things feel too heavy, Mirra connects you to verified helplines and real professionals — because some moments need more than AI.</p>
         </div>
       </div>
 
-      <!-- Stats -->
-      <div class="stats-row">
+            <div class="stats-row">
         <div class="stat-item">
           <span class="stat-number">24/7</span>
           <span class="stat-label">Always Available</span>
@@ -515,18 +123,17 @@
           <span class="stat-label">Always Free</span>
         </div>
         <div class="stat-item">
-          <span class="stat-number">🔒</span>
+          <span class="stat-number" data-g="lock"></span>
           <span class="stat-label">100% Private</span>
         </div>
         <div class="stat-item">
-          <span class="stat-number">💜</span>
+          <span class="stat-number" data-g="kindness"></span>
           <span class="stat-label">Built with Love</span>
         </div>
       </div>
 
-      <!-- Meet the Team -->
-      <div class="section-label">
-        <h2>Meet the Builders 👩‍💻</h2>
+            <div class="section-label">
+        <h2>Meet the Builders</h2>
         <p>Two students who built the product they wished existed</p>
       </div>
 
@@ -555,15 +162,19 @@
         </div>
       </div>
 
-      <!-- Closing -->
-      <div class="about-cta">
-        <h2>Ready to feel better? 🌷</h2>
+            <div class="about-cta">
+        <h2>Ready to feel better?</h2>
         <p>Mental health support shouldn't have a waitlist, a price tag, or a time limit. Mirra is our small attempt to change that — one conversation at a time.</p>
-        <a href="chat.html"><button class="btn-primary">Talk to Mirra AI</button></a>
+        <button class="btn-primary" onclick="location.href='chat.html'">Talk to Mirra AI</button>
       </div>
 
     </main>
   </div>
-  <script src="auth.js"></script>
+<script src="theme/art.js"></script>
+<script src="theme/boxes.js"></script>
+<script src="theme/sky.js"></script>
+<script src="theme/ui.js"></script><script src="auth.js"></script>
+
+<script>fillArt();</script>
 </body>
 </html>

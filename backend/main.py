@@ -104,7 +104,7 @@ async def chat_with_analysis(user_id: str = Query(...), message: str = Query(...
     # 6. Create basic markers for the database (UPDATED to include clinical analysis)
     markers = {
         "status": "Conversing",
-        "model": "llama-3.2-3b"
+        "model": "gemini-3.5-flash-lite"
     }
 
     # 6. ANTI-IDENTICAL & LOOP PREVENTION (Gentle)
@@ -323,7 +323,7 @@ async def get_user_memory(user_id: str):
 async def get_dynamic_greeting(user_id: str, name: str = Query(default="friend")):
     """
     Generates a dynamic, personalised welcome greeting by reading the user's
-    real conversation history from MongoDB and passing it to Ollama.
+    real conversation history from MongoDB and passing it to Gemini.
     """
     try:
         # 1. Build the same memory summary used by /memory
@@ -395,7 +395,7 @@ async def get_dynamic_greeting(user_id: str, name: str = Query(default="friend")
             "latest_topic": latest_topic
         }
 
-        # 2. First-time user → skip Ollama, return a lightweight static greeting
+        # 2. First-time user → skip the model, return a lightweight static greeting
         if memory["total_sessions"] == 0:
             return {
                 "greeting": (
@@ -405,7 +405,7 @@ async def get_dynamic_greeting(user_id: str, name: str = Query(default="friend")
                 )
             }
 
-        # 3. Returning user → generate a dynamic greeting via Ollama
+        # 3. Returning user → generate a dynamic greeting via Gemini
         greeting_text = generate_greeting(name, memory)
         return {"greeting": greeting_text}
 

@@ -1,11 +1,11 @@
 """
-Clinical Analysis Engine using Ollama with Taxonomy Constraints
-Forces Llama 3.2 3B to classify emotions and mental health conditions
+Clinical Analysis Engine using Gemini with Taxonomy Constraints
+Has Gemini classify emotions and mental health conditions
 from predefined taxonomies using JSON mode for strict output.
 """
 
 import json
-"""import ollama"""
+from gemini_client import generate
 from typing import Dict, Any, Optional, List
 from taxonomy import (
     get_full_taxonomy_string,
@@ -24,14 +24,14 @@ def get_clinical_taxonomy_analysis(
     chat_history: Optional[List[Dict[str, str]]] = None
 ) -> Dict[str, Any]:
     """
-    Uses Ollama's JSON mode with Llama 3.2 3B to classify:
+    Uses Gemini's JSON mode to classify:
     - Emotion (from 100+ list)
     - Mental Health Condition (from 50+ list)
     - Intensity (1-10)
     - Trigger source
     - Recurrence pattern
     
-    Forces valid JSON output using format="json"
+    Forces valid JSON output using a JSON response type
     """
     
     print(f"🔍 CLINICAL ANALYZER: user_input = {user_input[:50]}...")
@@ -101,29 +101,9 @@ Remember: ONLY JSON output. NO other text.
     user_message = f"Analyze this mental health statement: {user_input}"
     
     try:
-        # Call Ollama with JSON mode ENABLED
-        response = ollama.chat(
-            model="llama3.2:3b",
-            format="json",  # CRITICAL: Forces valid JSON output
-            messages=[
-                {
-                    "role": "system",
-                    "content": system_prompt
-                },
-                {
-                    "role": "user",
-                    "content": user_message
-                }
-            ],
-            options={
-                "temperature": 0.3,  # Lower temperature = more consistent classifications
-                "num_ctx": 4096
-            }
-        )
-        
-        # Extract and parse JSON
-        response_text = response["message"]["content"].strip()
-        
+        response_text = generate(system_prompt, user_message, temperature=0.3,
+                                 max_output_tokens=1500, json_output=True)
+
         # Clean up markdown code blocks if present
         if response_text.startswith("```"):
             response_text = response_text.split("```")[1]
@@ -149,17 +129,17 @@ Remember: ONLY JSON output. NO other text.
         return analysis
         
     except json.JSONDecodeError as e:
-        print(f"❌ JSON parsing error from Ollama: {e}")
+        print(f"❌ JSON parsing error from Gemini: {e}")
         # Return safe fallback
         return get_fallback_analysis(user_input)
     except Exception as e:
-        print(f"❌ Ollama error: {e}")
+        print(f"❌ Gemini error: {e}")
         return get_fallback_analysis(user_input)
 
 
 def get_fallback_analysis(user_input: str) -> Dict[str, Any]:
     """
-    Fallback analysis when Ollama is unavailable or returns invalid JSON.
+    Fallback analysis when Gemini is unavailable or returns invalid JSON.
     Uses simple keyword matching against taxonomy.
     """
     lower_input = user_input.lower()

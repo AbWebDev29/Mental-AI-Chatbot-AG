@@ -1,14 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Breathe With Me</title>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Jost:wght@200;300;400&display=swap"
-        rel="stylesheet">
-    <style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Breathe With Me</title>
+<link rel="stylesheet" href="styles/global.css">
+<style>
         *,
         *::before,
         *::after {
@@ -17,29 +14,14 @@
             padding: 0;
         }
 
-        :root {
-            --bg: #0a0f1a;
-            --deep: #060c14;
-            --mid: #111827;
-            --glow1: #4fc3f7;
-            --glow2: #81d4fa;
-            --glow3: #b3e5fc;
-            --ring1: rgba(79, 195, 247, 0.18);
-            --ring2: rgba(79, 195, 247, 0.09);
-            --ring3: rgba(79, 195, 247, 0.04);
-            --text-main: #e8f4fd;
-            --text-soft: #7ba7c2;
-            --text-dim: #3d6278;
-            --accent: #4fc3f7;
-            --accent-dim: rgba(79, 195, 247, 0.25);
-        }
+        :root {--accent:#b92d0c;--accent-dim:rgba(13,107,102,.7);--glow3:#0d3b3a;--text-main:#0d3b3a;--text-soft:#23413e;--text-dim:#3d5450;}
 
         html,
         body {
             height: 100%;
-            background: var(--bg);
+            background: transparent;
             color: var(--text-main);
-            font-family: 'Jost', sans-serif;
+            font-family: var(--font);
             overflow: hidden;
             display: flex;
             align-items: center;
@@ -134,21 +116,21 @@
         }
 
         .title {
-            font-family: 'Cormorant Garamond', serif;
+            font-family: var(--hand);
             font-size: clamp(2rem, 6vw, 2.8rem);
-            font-weight: 300;
-            letter-spacing: 0.12em;
+            font-weight: 400;
+            
             color: var(--text-main);
             line-height: 1;
         }
 
         .subtitle {
             margin-top: 0.5rem;
-            font-size: 0.75rem;
-            font-weight: 200;
-            letter-spacing: 0.25em;
+            font-size: 14px;
+            font-weight: 400;
+            
             color: var(--text-soft);
-            text-transform: uppercase;
+            
         }
 
         .orb-area {
@@ -199,9 +181,9 @@
             width: 130px;
             height: 130px;
             border-radius: 50%;
-            background: radial-gradient(circle at 38% 35%, rgba(179, 229, 252, 0.35) 0%, rgba(79, 195, 247, 0.18) 40%, rgba(21, 101, 149, 0.22) 100%);
-            border: 1px solid rgba(79, 195, 247, 0.35);
-            box-shadow: 0 0 40px rgba(79, 195, 247, 0.15), 0 0 80px rgba(79, 195, 247, 0.08), inset 0 0 30px rgba(79, 195, 247, 0.08);
+            background: radial-gradient(circle at 38% 35%, rgba(179, 229, 252, 0.35) 0%, rgba(13,107,102, 0.18) 40%, rgba(21, 101, 149, 0.22) 100%);
+            border: 1px solid rgba(13,107,102, 0.35);
+            box-shadow: 0 0 40px rgba(13,107,102, 0.15), 0 0 80px rgba(13,107,102, 0.08), inset 0 0 30px rgba(13,107,102, 0.08);
             transition: transform 0.05s linear, box-shadow 0.05s linear;
             display: flex;
             align-items: center;
@@ -224,11 +206,11 @@
         }
 
         .phase-inner {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 0.85rem;
-            font-weight: 300;
-            letter-spacing: 0.1em;
-            color: rgba(232, 244, 253, 0.9);
+            font-family: var(--hand);
+            font-size: 15px;
+            font-weight: 400;
+            
+            color: #0d3b3a;
             text-align: center;
             line-height: 1.3;
             z-index: 1;
@@ -239,7 +221,7 @@
         .phase-num {
             display: block;
             font-size: 1.8rem;
-            font-weight: 300;
+            font-weight: 400;
             line-height: 1;
             color: var(--glow3);
         }
@@ -256,21 +238,21 @@
         }
 
         .phase-name {
-            font-family: 'Cormorant Garamond', serif;
+            font-family: var(--hand);
             font-size: 1.6rem;
-            font-weight: 300;
+            font-weight: 400;
             font-style: italic;
-            letter-spacing: 0.08em;
+            
             color: var(--text-main);
             transition: opacity 0.4s ease;
         }
 
         .phase-hint {
-            font-size: 0.7rem;
-            font-weight: 200;
-            letter-spacing: 0.2em;
+            font-size: 14px;
+            font-weight: 400;
+            
             color: var(--text-dim);
-            text-transform: uppercase;
+            
             margin-top: 3px;
         }
 
@@ -282,10 +264,10 @@
         }
 
         .pattern-label {
-            font-size: 0.65rem;
-            letter-spacing: 0.25em;
+            font-size: 14px;
+            
             color: var(--text-dim);
-            text-transform: uppercase;
+            
             margin-bottom: 0.75rem;
         }
 
@@ -302,10 +284,10 @@
             border: 1px solid var(--text-dim);
             background: transparent;
             color: var(--text-soft);
-            font-family: 'Jost', sans-serif;
-            font-size: 0.7rem;
-            font-weight: 300;
-            letter-spacing: 0.12em;
+            font-family: var(--font);
+            font-size: 14px;
+            font-weight: 400;
+            
             cursor: pointer;
             transition: all 0.2s ease;
         }
@@ -316,7 +298,7 @@
         }
 
         .pill.active {
-            background: rgba(79, 195, 247, 0.12);
+            background: rgba(13,107,102, 0.12);
             border-color: var(--accent);
             color: var(--glow3);
         }
@@ -335,18 +317,18 @@
         }
 
         .stat-val {
-            font-family: 'Cormorant Garamond', serif;
+            font-family: var(--hand);
             font-size: 1.8rem;
-            font-weight: 300;
+            font-weight: 400;
             color: var(--accent);
             line-height: 1;
         }
 
         .stat-name {
-            font-size: 0.6rem;
-            letter-spacing: 0.2em;
+            font-size: 14px;
+            
             color: var(--text-dim);
-            text-transform: uppercase;
+            
             margin-top: 4px;
         }
 
@@ -366,22 +348,22 @@
         .btn {
             padding: 10px 32px;
             border-radius: 100px;
-            border: 1px solid rgba(79, 195, 247, 0.5);
-            background: rgba(79, 195, 247, 0.08);
+            border: 1px solid rgba(13,107,102, 0.5);
+            background: rgba(13,107,102, 0.08);
             color: var(--accent);
-            font-family: 'Jost', sans-serif;
-            font-size: 0.75rem;
-            font-weight: 300;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
+            font-family: var(--font);
+            font-size: 14px;
+            font-weight: 400;
+            
+            
             cursor: pointer;
             transition: all 0.25s ease;
         }
 
         .btn:hover {
-            background: rgba(79, 195, 247, 0.16);
+            background: rgba(13,107,102, 0.16);
             border-color: var(--accent);
-            box-shadow: 0 0 20px rgba(79, 195, 247, 0.15);
+            box-shadow: 0 0 20px rgba(13,107,102, 0.15);
         }
 
         .btn:active {
@@ -440,7 +422,7 @@
 
         .arc-bg {
             fill: none;
-            stroke: rgba(79, 195, 247, 0.07);
+            stroke: rgba(13,107,102, 0.07);
             stroke-width: 2;
         }
 
@@ -461,7 +443,7 @@
             justify-content: center;
             flex-direction: column;
             gap: 12px;
-            background: rgba(6, 12, 20, 0.85);
+            background: rgba(255,252,245,.95);
             z-index: 10;
             opacity: 0;
             pointer-events: none;
@@ -474,43 +456,43 @@
         }
 
         .complete-title {
-            font-family: 'Cormorant Garamond', serif;
+            font-family: var(--hand);
             font-size: 2.2rem;
-            font-weight: 300;
-            letter-spacing: 0.15em;
+            font-weight: 400;
+            
             color: var(--text-main);
         }
 
         .complete-sub {
-            font-size: 0.75rem;
-            letter-spacing: 0.2em;
+            font-size: 14px;
+            
             color: var(--text-soft);
-            text-transform: uppercase;
+            
         }
 
         .complete-btn {
             margin-top: 1rem;
             padding: 10px 28px;
             border-radius: 100px;
-            border: 1px solid rgba(79, 195, 247, 0.5);
+            border: 1px solid rgba(13,107,102, 0.5);
             background: transparent;
             color: var(--accent);
-            font-family: 'Jost', sans-serif;
-            font-size: 0.75rem;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
+            font-family: var(--font);
+            font-size: 14px;
+            
+            
             cursor: pointer;
             transition: all 0.2s;
         }
 
         .complete-btn:hover {
-            background: rgba(79, 195, 247, 0.12);
+            background: rgba(13,107,102, 0.12);
         }
-    </style>
+    .stars,.blob{display:none}html,body{overflow:auto;display:block;height:auto}.container{margin:0 auto}.container{padding-top:70px}.title{font-size:clamp(38px,7vw,52px)}.bubble{background:radial-gradient(circle at 38% 30%,#fff,#ffc4b2 45%,#ee4a24);}.phase-num{color:#0d3b3a;font-size:38px}.phase-name{font-style:normal;font-size:30px}.phase-label{height:auto}.pill,.btn,.complete-btn{min-height:44px;padding:8px 18px;font-size:15px}.pill.active{background:rgba(238,74,36,.16);color:#0d3b3a}.btn,.complete-btn{background:#b92d0c;color:#fff8ea;font-weight:600;font-size:16px;padding:10px 40px}.btn:hover,.complete-btn:hover{background:#b92d0c;filter:brightness(1.1)}.stat-val{font-size:34px}.arc-fill{opacity:1;stroke-width:3}.header{margin-bottom:28px}</style>
 </head>
-
-<body>
-    <div class="stars" id="stars"></div>
+<body data-page="game-breathe" data-chart="50,46,.42" data-chart-sm="50,40,.35" data-quiet="10,6,90,94" class="g-breathe">
+<div class="gradient-bg"></div>
+<div class="stars" id="stars"></div>
     <div class="blob blob1"></div>
     <div class="blob blob2"></div>
     <div class="complete-msg" id="completeMsg">
@@ -578,7 +560,11 @@
             <button class="btn" id="startBtn" onclick="toggleSession()">begin</button>
         </div>
     </div>
-    <script>
+<script src="theme/art.js"></script>
+<script src="theme/boxes.js"></script>
+<script src="theme/sky.js"></script>
+<script src="theme/ui.js"></script>
+<script>
         const starsEl = document.getElementById('stars');
         for (let i = 0; i < 120; i++) {
             const s = document.createElement('div'); s.className = 'star';
@@ -616,7 +602,7 @@
         function setBubbleScale(s) {
             document.getElementById('bubble').style.transform = `scale(${s})`;
             const glow = 40 + (s - 1) * 120;
-            document.getElementById('bubble').style.boxShadow = `0 0 ${glow}px rgba(79,195,247,${0.15 + (s - 1) * 0.3}),0 0 ${glow * 2}px rgba(79,195,247,${0.08 + (s - 1) * 0.15}),inset 0 0 30px rgba(79,195,247,0.08)`;
+            document.getElementById('bubble').style.boxShadow = `0 0 ${glow}px rgba(13,107,102,${0.15 + (s - 1) * 0.3}),0 0 ${glow * 2}px rgba(13,107,102,${0.08 + (s - 1) * 0.15}),inset 0 0 30px rgba(13,107,102,0.08)`;
             document.getElementById('ring1').style.cssText = `width:${100 + (s - 1) * 60}%;height:${100 + (s - 1) * 60}%;opacity:${0.4 * s};`;
             document.getElementById('ring2').style.cssText = `width:${80 + (s - 1) * 60}%;height:${80 + (s - 1) * 60}%;opacity:${0.25 * s};`;
             document.getElementById('ring3').style.cssText = `width:${60 + (s - 1) * 60}%;height:${60 + (s - 1) * 60}%;opacity:${0.15 * s};`;
@@ -691,6 +677,6 @@
         document.getElementById('targetCycles').textContent = pattern.goal;
         updateDots(0, -1); setBubbleScale(1.0);
     </script>
+<script>fillArt();</script>
 </body>
-
 </html>

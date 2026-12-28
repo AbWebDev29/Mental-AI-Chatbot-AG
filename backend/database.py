@@ -10,10 +10,12 @@ load_dotenv()
 ca = certifi.where()
 
 # Step 3: Initialize the client with the tlsCAFile parameter
-mongo_uri = os.getenv("MONGO_URI") or os.getenv("MONGODB_URL")
+mongo_uri = os.getenv("MONGO_URI") or os.getenv("MONGODB_URL") or os.getenv("MONGODB_URI")
 
 # We pass the 'ca' path here so Python trusts the MongoDB certificate
-client = AsyncIOMotorClient(mongo_uri, tlsCAFile=ca)
+# A local mongod has no TLS, and passing tlsCAFile would switch TLS on
+is_local = (mongo_uri or "").startswith(("mongodb://localhost", "mongodb://127.0.0.1"))
+client = AsyncIOMotorClient(mongo_uri, **({} if is_local else {"tlsCAFile": ca}))
 db = client.get_database("mental_health_db")
 
 async def connect_to_mongo():

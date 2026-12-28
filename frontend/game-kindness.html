@@ -1,26 +1,16 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Outfit',sans-serif;background:linear-gradient(135deg,#1a0a1e,#0a1628);min-height:100vh;display:flex;align-items:center;justify-content:center;color:white}
-.container{text-align:center;padding:40px 20px;max-width:480px;width:100%}
-h1{font-size:1.8rem;margin-bottom:8px}
-p{color:rgba(255,255,255,0.6);margin-bottom:40px;font-size:0.9rem;line-height:1.6}
-.card{background:linear-gradient(135deg,rgba(249,168,212,0.12),rgba(192,132,252,0.12));border:1.5px solid rgba(249,168,212,0.25);border-radius:24px;padding:40px 30px;margin-bottom:24px;min-height:180px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px}
-.card-icon{font-size:3rem}
-.card-title{font-size:1rem;font-weight:700;color:rgba(255,255,255,0.9)}
-.card-desc{font-size:0.88rem;color:rgba(255,255,255,0.6);line-height:1.65}
-.tags{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.tag{font-size:0.7rem;padding:4px 12px;border-radius:20px;background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.12)}
-.actions{display:flex;gap:12px}
-.btn{flex:1;border:none;border-radius:50px;padding:13px;font-size:0.88rem;font-weight:700;cursor:pointer;font-family:inherit;transition:all 0.2s}
-.btn-done{background:linear-gradient(135deg,#f9a8d4,#c084fc);color:white}
-.btn-done:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(249,168,212,0.4)}
-.btn-skip{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.6);border:1px solid rgba(255,255,255,0.15)}
-.btn-skip:hover{background:rgba(255,255,255,0.12)}
-.score{color:#f9a8d4;font-size:0.85rem;margin-top:16px}
-.confetti{position:fixed;inset:0;pointer-events:none;z-index:999}
-</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kindness Challenge</title>
+<link rel="stylesheet" href="styles/global.css">
+<link rel="stylesheet" href="styles/games.css">
+</head>
+<body data-page="game-kindness" data-chart="50,46,.42" data-chart-sm="50,40,.35" data-quiet="10,6,90,94" class="g-kindness">
+<div class="gradient-bg"></div>
 <div class="container">
-  <h1>Kindness Challenge 🩷</h1>
+  <h1>Kindness Challenge</h1>
   <p>Small acts of kindness boost your mood instantly — for you and others</p>
   <div class="card" id="card">
     <span class="card-icon" id="icon">🌸</span>
@@ -29,11 +19,15 @@ p{color:rgba(255,255,255,0.6);margin-bottom:40px;font-size:0.9rem;line-height:1.
     <div class="tags" id="tags"></div>
   </div>
   <div class="actions">
-    <button class="btn btn-done" onclick="done()">✓ I did this!</button>
-    <button class="btn btn-skip" onclick="next()">Skip →</button>
+    <button class="btn btn-done" onclick="done()">I did this!</button>
+    <button class="btn btn-skip" onclick="next()">Skip</button>
   </div>
   <div class="score" id="score">0 acts of kindness today 💜</div>
 </div>
+<script src="theme/art.js"></script>
+<script src="theme/boxes.js"></script>
+<script src="theme/sky.js"></script>
+<script src="theme/ui.js"></script>
 <script>
 const challenges = [
   {i:'💌',t:'Send a kind message',d:'Text someone you haven\'t spoken to in a while and let them know you\'re thinking of them.',tags:['Connection','5 min']},
@@ -58,8 +52,11 @@ function render() {
 function next() { idx = (idx+1)%challenges.length; render(); }
 function done() {
   done_count++;
-  document.getElementById('score').textContent = done_count + ' act'+(done_count!==1?'s':'')+' of kindness today 💜';
+  document.getElementById('score').textContent = done_count + ' act'+(done_count!==1?'s':'')+' of kindness today';
   next();
 }
 render();
-</script></body></html>
+</script>
+<script>fillArt();</script>
+</body>
+</html>

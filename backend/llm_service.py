@@ -1,15 +1,11 @@
 import os
-import httpx
 import asyncio
 from typing import List, Dict, Any
 
 # Import the shared Motor DB instance (matches import style used in main.py)
 from database import db
 
-# --- Cloud API Configuration for Groq ---
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-MODEL_NAME = "llama-3.1-8b-instant" # Groq's high-speed cloud Llama 3.2 instance
+from gemini_client import generate, has_api_key
 
 # ---------------------------------------------------------------------------
 # Shared system prompt – enforces mental-health UX formatting standards
@@ -98,7 +94,7 @@ def is_loneliness_message(text: str) -> bool:
 
 def generate_llama_response(user_input: str, context_docs: str) -> str:
     """
-    Feeds the user input and the context layer (chat history) into Llama 3.2 3B via Groq Cloud API.
+    Feeds the user input and the context layer (chat history) into Gemini.
     Enforces mental health app UX standards: short paragraphs, clean spacing,
     and a strict maximum of one question at the very end.
     """
@@ -114,8 +110,8 @@ def generate_llama_response(user_input: str, context_docs: str) -> str:
     if is_loneliness_message(user_input):
         return LONELINESS_RESPONSE
 
-    if not GROQ_API_KEY:
-        print("⚠️ GROQ_API_KEY is missing from environment variables!")
+    if not has_api_key():
+        print("⚠️ GOOGLE_API_KEY is missing from environment variables!")
         return "I'm having trouble connecting to my network right now. Can we try again in a moment?"
 
     system_prompt = (
@@ -138,39 +134,18 @@ def generate_llama_response(user_input: str, context_docs: str) -> str:
     if context_docs:
         system_prompt += f"CHAT HISTORY / CONTEXT:\n{context_docs}\n\n"
 
-    headers = {
-        "Authorization": f"Bearer {GROQ_API_KEY}",
-        "Content-Type": "application/json"
-    }
-
-    payload = {
-        "model": MODEL_NAME,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_input},
-        ],
-        "temperature": 0.6,
-        "max_tokens": 500
-    }
-
     try:
-        with httpx.Client(timeout=30.0) as client:
-            response = client.post(GROQ_URL, headers=headers, json=payload)
-            if response.status_code == 200:
-                result = response.json()
-                return result["choices"][0]["message"]["content"].strip()
-            else:
-                print(f"Groq Request Error: {response.status_code} - {response.text}")
-                return "I'm right here with you, but I had a small hiccup processing that. Can you repeat it?"
+        return generate(system_prompt, user_input, temperature=0.6, max_output_tokens=1500)
     except Exception as e:
-        return f"LLM Cloud Routing Error: {str(e)}"
+        print(f"Gemini request error: {e}")
+        return "I'm right here with you, but I had a small hiccup processing that. Can you repeat it?"
 
 
 def generate_greeting(user_name: str, memory: Dict[str, Any]) -> str:
     """
-    Generates a personalized welcoming message using Groq based on historical mental health analytics.
+    Generates a personalized welcoming message using Gemini based on historical mental health analytics.
     """
-    if not GROQ_API_KEY:
+    if not has_api_key():
         return f"Hey {user_name}, welcome back! How are things tracking today?"
 
     system_prompt = (
@@ -185,29 +160,11 @@ def generate_greeting(user_name: str, memory: Dict[str, Any]) -> str:
         f"User history summary:\n{memory}"
     )
 
-    headers = {
-        "Authorization": f"Bearer {GROQ_API_KEY}",
-        "Content-Type": "application/json"
-    }
-
-    payload = {
-        "model": MODEL_NAME,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": "Say hello to me."}
-        ],
-        "temperature": 0.7,
-        "max_tokens": 150
-    }
-
     try:
-        with httpx.Client(timeout=15.0) as client:
-            response = client.post(GROQ_URL, headers=headers, json=payload)
-            if response.status_code == 200:
-                return response.json()["choices"][0]["message"]["content"].strip()
+        return generate(system_prompt, "Say hello to me.", temperature=0.7, max_output_tokens=800, timeout_s=15)
     except Exception as e:
         print(f"Greeting Generation Error: {e}")
-    
+
     return f"Hey {user_name}, welcome back! How are things tracking today?"
 
 
@@ -286,10 +243,10 @@ def build_dynamic_emotion_system_prompt(thread_context: str) -> str:
 
 def summarize_latest_thread_sync(user_id: str) -> str:
     """
-    Synchronous wrapper that fetches the latest thread and asks Groq to
+    Synchronous wrapper that fetches the latest thread and asks Gemini to
     summarize the user's most recent emotion/theme dynamically.
     """
-    if not GROQ_API_KEY:
+    if not has_api_key():
         return "I don't have any recent messages to summarise right now. How are you feeling today?"
 
     try:
@@ -303,27 +260,9 @@ def summarize_latest_thread_sync(user_id: str) -> str:
     context_text = format_thread_for_model(thread_docs)
     system_prompt = build_dynamic_emotion_system_prompt(context_text)
 
-    headers = {
-        "Authorization": f"Bearer {GROQ_API_KEY}",
-        "Content-Type": "application/json"
-    }
-
-    payload = {
-        "model": MODEL_NAME,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": "Please produce the Theme / Summary / Question as instructed."}
-        ],
-        "temperature": 0.5,
-        "max_tokens": 400
-    }
-
     try:
-        with httpx.Client(timeout=30.0) as client:
-            response = client.post(GROQ_URL, headers=headers, json=payload)
-            if response.status_code == 200:
-                return response.json()["choices"][0]["message"]["content"].strip()
-            else:
-                return "I'm summarizing our recent chats internally right now. Let's keep exploring how you feel today."
+        return generate(system_prompt, "Please produce the Theme / Summary / Question as instructed.",
+                        temperature=0.5, max_output_tokens=1200)
     except Exception as e:
-        return f"LLM Error: {str(e)}"
+        print(f"Gemini summary error: {e}")
+        return "I'm summarizing our recent chats internally right now. Let's keep exploring how you feel today."
