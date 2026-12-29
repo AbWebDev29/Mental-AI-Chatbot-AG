@@ -43,8 +43,8 @@ def client(monkeypatch):
         c.db = fresh
         c.contexts = []
 
-        def fake_reply(message, context):
-            c.contexts.append(context)
+        def fake_reply(message, history):
+            c.contexts.append(" ".join(turn["user"] for turn in history))
             return f"reply to {message}"
 
         monkeypatch.setattr(main, "generate_llama_response", fake_reply)
@@ -233,7 +233,14 @@ def test_chat_survives_both_model_calls_failing(client, monkeypatch):
     monkeypatch.setattr(main, "get_llama_clinical_analysis", fail)
     _, a = signup(client, "a@x.com")
     data = client.post("/chat", json={"message": "hi"}, headers=a).json()
-    assert "trouble thinking" in data["reply"] and data["analysis"]["emotion_tag"] == "Overwhelmed"
+    assert "trouble connecting" in data["reply"] and data["analysis"]["emotion_tag"] == "Overwhelmed"
+
+
+def test_repeat_guard_never_replaces_a_safety_reply(client, monkeypatch):
+    monkeypatch.setattr(main, "generate_llama_response", lambda message, history: main.SAFETY_REPLIES[0])
+    _, a = signup(client, "a@x.com")
+    replies = [client.post("/chat", json={"message": "i want to die"}, headers=a).json()["reply"] for _ in range(2)]
+    assert replies == [main.SAFETY_REPLIES[0]] * 2
 
 
 def test_short_secret_stops_startup(monkeypatch):

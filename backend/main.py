@@ -20,7 +20,8 @@ load_dotenv(dotenv_path=env_path, override=True)
 # Internal module imports
 from database import connect_to_mongo, save_session_data, db, get_session_context
 from nlp_engine import get_clinical_markers, get_secondary_variation, get_opening_phrase, get_llama_clinical_analysis
-from llm_service import generate_llama_response, generate_greeting
+from crisis import SAFETY_REPLIES
+from llm_service import fallback_reply, generate_llama_response, generate_greeting
 from security import (
     BCRYPT_MAX_BYTES, chat_day_limit, chat_minute_limit, create_token, current_user_id,
     failed_login_limit, greeting_limit, hash_password, is_hashed, jwt_secret, limit_auth_by_ip, verify_password,
@@ -104,18 +105,15 @@ async def chat_with_analysis(body: ChatRequest, user_id: str = Depends(current_u
         for doc in latest_thread
     ]
 
-    # Create Context Layer from History
-    context_from_history = "\n".join([f"User: {h['user']} AI: {h['ai']}" for h in clean_history])
-    
     # 4. Get the reply and the clinical analysis at the same time
     ai_reply, clinical_analysis = await asyncio.gather(
-        run_in_threadpool(generate_llama_response, message, context_from_history),
+        run_in_threadpool(generate_llama_response, message, clean_history),
         run_in_threadpool(get_llama_clinical_analysis, message, clean_history),
         return_exceptions=True,
     )
     if isinstance(ai_reply, BaseException):
         print(f"Llama Error: {ai_reply}")
-        ai_reply = "I'm here, but I'm having a little trouble thinking. Can we try that again?"
+        ai_reply = fallback_reply(message, clean_history)
 
     if isinstance(clinical_analysis, BaseException):
         print(f"⚠️ Clinical Analysis Error: {clinical_analysis}")
@@ -143,7 +141,8 @@ async def chat_with_analysis(body: ChatRequest, user_id: str = Depends(current_u
     hard_pivot_msg = ""
     
     # Check last 2 AI replies for semantic match
-    for i, prev_reply in enumerate(last_responses):
+    # Safety replies may repeat: a second crisis message must never get the pivot text
+    for prev_reply in ([] if ai_reply in SAFETY_REPLIES else last_responses):
         ratio = difflib.SequenceMatcher(None, ai_reply.lower(), prev_reply.lower()).ratio()
         
         if ai_reply.strip() == prev_reply.strip():

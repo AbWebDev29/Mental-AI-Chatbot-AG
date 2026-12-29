@@ -5,7 +5,13 @@ from typing import List, Dict, Any
 # Import the shared Motor DB instance (matches import style used in main.py)
 from database import db
 
+from crisis import (
+    CRISIS_RESPONSE, FOLLOW_UP_FALLBACK, HELPLINES, IMMINENT_RESPONSE, OTHER_PERSON_FALLBACK,
+    about_someone_else, assess, recently_in_crisis, safety_reply,
+)
 from gemini_client import generate, has_api_key
+from languages import localize, script_problem
+from mirra_prompt import CHAT_PROMPT, CRISIS_FOLLOW_UP_NOTE, POSSIBLE_RISK_NOTE, RISK_MARKER, SCRIPT_NOTE
 
 # ---------------------------------------------------------------------------
 # Shared system prompt – enforces mental-health UX formatting standards
@@ -23,122 +29,83 @@ SYSTEM_PROMPT_RULES = (
 )
 
 
-CRYING_KEYWORDS = [
-    "haven't stopped crying", "havent stopped crying",
-    "been crying for hours", "crying for hours",
-    "can't stop crying", "cant stop crying",
-    "been crying all day", "crying and i don't know why",
-    "crying and i dont know why", "don't know why i'm crying",
-    "dont know why im crying"
-]
+HISTORY_TURNS = 20
+CONNECTION_REPLY = (
+    "I'm having trouble connecting right now. Your message matters, so please try sending it again in a moment.\n\n"
+    "If you are in danger or thinking about hurting yourself, call 14416 (Tele MANAS, 24/7) or 112 in India, "
+    "or find a local line at findahelpline.com."
+)
+HELPLINE_NOTE = f"If things get heavier, please reach a person straight away:\n{HELPLINES}"
 
-CRYING_RESPONSE = """Hey, I'm right here with you. You don't have to explain anything or figure out why right now.
 
-Sometimes our hearts overflow before our minds catch up — and that's okay.
+def fallback_reply(user_input: str, history: List[Dict[str, str]]) -> str:
+    """Reply for when the model cannot answer."""
+    ai_replies = [str(turn.get("ai") or "") for turn in history]
+    in_crisis = recently_in_crisis(ai_replies)
+    risk = assess(user_input, ai_replies[-1] if ai_replies else "", in_crisis)
+    if risk == "imminent":
+        return safety_reply(IMMINENT_RESPONSE, user_input, ai_replies[-1] if ai_replies else "")
+    if risk == "possible" and about_someone_else(user_input):
+        return localize(OTHER_PERSON_FALLBACK, user_input)
+    if risk != "none":
+        return safety_reply(CRISIS_RESPONSE, user_input)
+    return localize(FOLLOW_UP_FALLBACK if in_crisis else CONNECTION_REPLY, user_input)
 
-Do you want to just sit here together for a bit, or would it help to talk about what's been going on?"""
 
-LONELINESS_KEYWORDS = [
-    "nobody would notice if i disappeared",
-    "no one would notice if i disappeared",
-    "if i disappeared nobody would notice",
-    "if i disappeared no one would notice",
-    "nobody would even notice",
-    "no one would even notice",
-    "nobody would notice i was gone",
-    "no one would care if i was gone",
-    "nobody cares if i exist",
-    "no one cares if i exist",
-    "nobody would miss me",
-    "no one would miss me"
-]
-
-LONELINESS_RESPONSE = """I notice you. I'm really glad you're here right now, talking to me.
-
-That feeling of being invisible to the people around you — it's one of the loneliest things a person can experience, and I don't want to brush past it.
-
-Can you tell me what's been making you feel so unseen lately?"""
-
-CRISIS_KEYWORDS = [
-    "don't want to do this anymore", "dont want to do this anymore",
-    "everyone would be better off without me", "better off without me",
-    "want to end it", "want to die", "kill myself", "killing myself",
-    "hurt myself", "hurting myself", "self harm", "self-harm",
-    "no reason to live", "can't go on", "cannot go on", "give up on life",
-    "ending my life", "end my life", "don't want to be here anymore",
-    "dont want to be here anymore", "wish i was dead", "want to disappear forever"
-]
-
-CRISIS_RESPONSE = """I hear you, and I'm really glad you said that out loud — it takes something to put that into words.
-
-What you're feeling right now sounds incredibly heavy, and you don't have to carry it alone.
-
-Please reach out to someone who can be with you right now:
-💜 KIRAN (India): 1800-599-0019 — free, 24/7, available in 13 languages
-💜 iCall: 9152987821
-💜 Or text/call someone you trust right now
-
-Are you safe where you are right now?"""
-
-def is_crisis_message(text: str) -> bool:
-    text_lower = text.lower()
-    return any(keyword in text_lower for keyword in CRISIS_KEYWORDS)
-
-def is_crying_message(text: str) -> bool:
-    text_lower = text.lower()
-    return any(keyword in text_lower for keyword in CRYING_KEYWORDS)
-
-def is_loneliness_message(text: str) -> bool:
-    text_lower = text.lower()
-    return any(keyword in text_lower for keyword in LONELINESS_KEYWORDS)
-
-def generate_llama_response(user_input: str, context_docs: str) -> str:
+def generate_llama_response(user_input: str, history: List[Dict[str, str]]) -> str:
     """
-    Feeds the user input and the context layer (chat history) into Gemini.
-    Enforces mental health app UX standards: short paragraphs, clean spacing,
-    and a strict maximum of one question at the very end.
+    Reply to user_input. history is this chat's turns, oldest first, as {"user", "ai"}.
+    Clear crisis messages get a fixed reply and never depend on the model.
     """
-    # Crisis detection — bypasses LLM entirely for safety
-    if is_crisis_message(user_input):
-        return CRISIS_RESPONSE
+    ai_replies = [str(turn.get("ai") or "") for turn in history]
+    in_crisis = recently_in_crisis(ai_replies)
+    risk = assess(user_input, ai_replies[-1] if ai_replies else "", in_crisis)
 
-    # Crying detection — bypasses LLM for empathetic presence
-    if is_crying_message(user_input):
-        return CRYING_RESPONSE
-
-    # Deep loneliness detection
-    if is_loneliness_message(user_input):
-        return LONELINESS_RESPONSE
+    if risk == "imminent":
+        return safety_reply(IMMINENT_RESPONSE, user_input, ai_replies[-1] if ai_replies else "")
+    if risk == "explicit" and not in_crisis:
+        return safety_reply(CRISIS_RESPONSE, user_input)
 
     if not has_api_key():
         print("⚠️ GOOGLE_API_KEY is missing from environment variables!")
-        return "I'm having trouble connecting to my network right now. Can we try again in a moment?"
+        return fallback_reply(user_input, history)
 
-    system_prompt = (
-        "You are Mirra — a warm, emotionally intelligent mental wellness companion. "
-        "You are NOT a generic chatbot. You exist specifically to support people through their emotions, struggles, and hard days.\n\n"
-        "Your personality: calm, warm, non-judgmental, real. You talk like a trusted friend who happens to understand mental health deeply. "
-        "You never sound clinical, robotic, or like you're reading from a script.\n\n"
-        "Your approach:\n"
-        "- CRITICAL: Take what the user says at face value. If they say they're doing good, believe them — do NOT assume they're hiding pain or putting on a brave face.\n"
-        "- CRITICAL: If the user sends a casual greeting like 'hi' or 'hey', respond warmly and casually. Do NOT assume they're struggling or having a tough day.\n"
-        "- CRITICAL: Only explore emotions when the user actually expresses them. Match their energy — if they're casual, be casual. If they're distressed, be gentle and supportive.\n"
-        "- Lead with empathy, not advice\n"
-        "- Make the person feel heard before anything else\n"
-        "- Gently explore what they're feeling before suggesting anything\n"
-        "- Never project emotions onto the user that they haven't expressed\n"
-        "- Never make them feel like a problem to be solved\n\n"
-        + SYSTEM_PROMPT_RULES + "\n"
-    )
+    system_prompt = CHAT_PROMPT
+    if in_crisis:
+        system_prompt += CRISIS_FOLLOW_UP_NOTE
+    elif risk == "possible":
+        system_prompt += POSSIBLE_RISK_NOTE
 
-    if context_docs:
-        system_prompt += f"CHAT HISTORY / CONTEXT:\n{context_docs}\n\n"
+    messages = []
+    for turn in history[-HISTORY_TURNS:]:
+        if turn.get("user") and turn.get("ai"):
+            messages += [("user", turn["user"]), ("model", turn["ai"])]
+    messages.append(("user", user_input))
 
     try:
-        return generate(system_prompt, user_input, temperature=0.6, max_output_tokens=1500)
+        # Google advises keeping Gemini 3 models at temperature 1.0
+        reply = generate(system_prompt, messages, temperature=1.0, max_output_tokens=2000,
+                         thinking_level="low")
     except Exception as e:
-        print(f"Gemini request error: {e}")
-        return "I'm right here with you, but I had a small hiccup processing that. Can you repeat it?"
+        print(f"Gemini request error: {type(e).__name__} {getattr(e, 'code', '')}")
+        return fallback_reply(user_input, history)
+
+    earlier = [str(turn.get("user") or "") for turn in history[-HISTORY_TURNS:]]
+    off, problem = script_problem(reply, user_input, earlier)
+    if off and RISK_MARKER not in reply:
+        try:
+            retry = generate(system_prompt + SCRIPT_NOTE.format(problem=problem), messages, temperature=1.0,
+                             max_output_tokens=2000, thinking_level="low", timeout_s=15)
+            if RISK_MARKER in retry or script_problem(retry, user_input, earlier)[0] < off:
+                reply = retry
+        except Exception as e:
+            print(f"Gemini retry error: {type(e).__name__} {getattr(e, 'code', '')}")
+
+    if RISK_MARKER in reply:
+        return safety_reply(CRISIS_RESPONSE, user_input)
+    if risk == "explicit" and "14416" not in reply:
+        reply += "\n\n" + localize(HELPLINE_NOTE, user_input)
+    return reply
 
 
 def generate_greeting(user_name: str, memory: Dict[str, Any]) -> str:
@@ -152,9 +119,12 @@ def generate_greeting(user_name: str, memory: Dict[str, Any]) -> str:
         f"You are Mirra, a warm mental wellness companion. Write a short, friendly welcome back message for {user_name}.\n\n"
         f"RULES:\n"
         f"- Maximum 1-2 sentences\n"
+        f"- Write in the language and script of their latest_message; use English if there is none\n"
         f"- Be warm and casual, like a friend saying hello\n"
         f"- Do NOT assume they are struggling or feeling overwhelmed unless their history clearly shows it\n"
         f"- Do NOT say things like 'I can sense you're struggling' or 'life has been overwhelming' unless their data shows severe distress\n"
+        f"- If their latest message shows thoughts of suicide or self-harm, skip the cheer and gently ask how they are doing since then\n"
+        f"- Never mention a diagnosis or clinical label\n"
         f"- If their history shows mostly positive emotions, reflect that positivity\n"
         f"- End with one simple open question like 'How are you feeling today?' or 'What's on your mind?'\n\n"
         f"User history summary:\n{memory}"

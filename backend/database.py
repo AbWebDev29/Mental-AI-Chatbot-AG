@@ -51,7 +51,7 @@ async def get_session_context(user_id: str, session_id: str, max_messages: int =
             {"user_id": user_id, "session_id": session_id},
             {"_id": 0, "message": 1, "ai_reply": 1},
         )
-        .sort("timestamp", -1)
+        .sort([("timestamp", -1), ("_id", -1)])  # _id settles equal timestamps
         .limit(max_messages)
         .to_list(length=max_messages)
     )
